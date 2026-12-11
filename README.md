@@ -1,459 +1,503 @@
-# راهنمای جامع و کامل LINQ در C# (با تمرکز بر Method Syntax) 🚀
+﻿# LINQ در سی‌شارپ، از اولین لیست تا گزارش فروش
 
-سلام! به دنیای شگفت‌انگیز LINQ خوش آمدید. این راهنما به شما کمک می‌کند تا از سطح مبتدی به یک متخصص تمام‌عیار در استفاده از LINQ تبدیل شوید. LINQ (Language-Integrated Query) یک ابزار فوق‌العاده قدرتمند در دات‌نت است که به شما اجازه می‌دهد با هر نوع منبع داده‌ای (مثل لیست‌ها، آرایه‌ها، XML و پایگاه‌داده) با یک زبان یکپارچه و خوانا کار کنید.
+[نسخهٔ وب آموزش](index.html) · [اجرای مثال‌ها با ‎.NET](#setup)
 
-در این جزوه، ما به طور کامل بر روی **Method Syntax** (که به آن Fluent Syntax هم می‌گویند) تمرکز می‌کنیم، چون رایج‌تر، انعطاف‌پذیرتر و قدرتمندتر از Query Syntax است.
+در این مسیر یاد می‌گیری چطور از یک لیست سؤال بپرسی: «کدام کالاها موجودند؟»، «از هر کالا چه اطلاعاتی لازم دارم؟» و «هر دسته چقدر فروش داشته؟». از یک حلقهٔ ساده شروع می‌کنیم و به ترکیب فیلترها، اتصال چند لیست و ساخت خروجی برای API می‌رسیم.
 
----
+**مسیر مطالعه**
 
-## 🧭 فهرست مطالب
+- [شروع و داده‌های مثال](#setup) · [از حلقه تا LINQ](#first) · [مدل‌های فروشگاه](#models)
+- [فیلتر](#filter) · [خروجی مدل و DTO](#projection) · [Delegate](#delegates) · [دو مدل نوشتن پرس‌وجو](#syntax)
+- [مرتب‌سازی و صفحه‌بندی](#order) · [جست‌وجو](#elements) · [تجمیع](#aggregate) · [لیست تودرتو](#flatten)
+- [گروه‌بندی](#group) · [اتصال](#joins) · [مجموعه‌ها و برابری](#sets) · [ترکیب دنباله‌ها](#compose)
+- [زمان اجرا](#execution) · [IQueryable](#queryable) · [پروژهٔ نهایی](#project) · [تمرین‌ها](#practice) · [مرجع سریع](#reference)
 
-- [🎯 چرا LINQ اینقدر مهمه؟](#-چرا-linq-اینقدر-مهمه)
-- [📚 مفاهیم پایه قبل از شروع](#-مفاهیم-پایه-قبل-از-شروع)
-  - [۱. رابط `IEnumerable<T>`](#-۱-رابط-ienumerablet)
-  - [۲. عبارات لامبدا (Lambda Expressions)](#-۲-عبارات-لامبدا-lambda-expressions)
-  - [۳. اجرای معوق (Deferred Execution)](#-۳-اجرای-معوق-deferred-execution)
-  - [۴. اجرای فوری (Immediate Execution)](#-۴-اجرای-فوری-immediate-execution)
-- [⚙️ دسته‌بندی متدهای LINQ](#-دسته‌بندی-متدهای-linq)
-  - [۱. متدهای پالایش (Filtering)](#-۱-متدهای-پالایش-filtering)
-  - [۲. متدهای تبدیل (Projection)](#-۲-متدهای-تبدیل-projection)
-  - [۳. متدهای مرتب‌سازی (Ordering)](#-۳-متدهای-مرتب‌سازی-ordering)
-  - [۴. متدهای گروه‌بندی (Grouping)](#-۴-متدهای-گروه‌بندی-grouping)
-  - [۵. متدهای اتصال (Joining)](#-۵-متدهای-اتصال-joining)
-  - [۶. متدهای تجميع (Aggregation)](#-۶-متدهای-تجميع-aggregation)
-  - [۷. متدهای سورها (Quantifiers)](#-۷-متدهای-سورها-quantifiers)
-  - [۸. عملگرهای عنصری (Element Operators)](#-۸-عملگرهای-عنصری-element-operators)
-  - [۹. متدهای تولید (Generation)](#-۹-متدهای-تولید-generation)
-  - [۱۰. عملگرهای مجموعه (Set Operators)](#-۱۰-عملگرهای-مجموعه-set-operators)
-- [🎉 جمع‌بندی نهایی](#-جمع‌بندی-نهایی)
+## آماده‌سازی و اجرای مثال‌ها
+<a id="setup"></a>
 
----
+برای مطالعه، فایل index.html را در مرورگر باز کن. برای اجرای نمونه‌های C#، یک SDK نسخهٔ ‎.NET 8 یا جدیدتر داشته باش. دستور زیر همهٔ نمونه‌های قابل اجرا را از همین راهنما استخراج می‌کند و در یک پروژهٔ موقت اجرا می‌کند. برای آن Python 3 هم لازم است.
 
-## 🎯 چرا LINQ اینقدر مهمه؟
+~~~text
+python build.py --run
+~~~
 
-* **کدنویسی تمیز و خوانا:** کدهای شما کوتاه‌تر، تمیزتر و شبیه به زبان انسان می‌شود.
-* **قدرت و انعطاف‌پذیری:** عملیات پیچیده‌ای مثل فیلتر، مرتب‌سازی، گروه‌بندی و اتصال داده‌ها را با چند خط کد ساده انجام می‌دهید.
-* **ایمنی در زمان کامپایل (Compile-time Safety):** خطاها را قبل از اجرای برنامه پیدا می‌کنید، نه در زمان اجرا!
-* **کار با هر نوع داده:** فرقی نمی‌کند با لیستی از اشیاء کار می‌کنید یا جداول یک دیتابیس؛ سینتکس یکی است.
+برای اجرای دستی، یک پروژه با dotnet new console بساز. مثال درس اول مستقل است. برای درس‌هایی که از products، categories یا orders استفاده می‌کنند، اول داده‌های درس «مدل‌های فروشگاه» را در Program.cs بگذار. تعریف recordها باید بعد از تمام دستورهای سطح بالای فایل باشد. پروژهٔ کنسول معمولاً System.Linq را خودکار وارد می‌کند. اگر غیرفعال است، using System.Linq; را بالای فایل اضافه کن.
 
----
+## اولین پرس‌وجو: از foreach تا Where
+<a id="first"></a>
 
-## 📚 مفاهیم پایه قبل از شروع
+LINQ مخفف Language Integrated Query است. روی لیست‌های داخل حافظه از LINQ to Objects استفاده می‌کنیم. فرض کن از پنج امتیاز، فقط امتیازهای زوج را می‌خواهی. در هر دو بخش، خروجی ۸ و ۱۲ است و لیست scores همان پنج عضو اولیه را دارد.
 
-قبل از شیرجه زدن در متدها، باید با چند مفهوم کلیدی و بنیادین آشنا شوید.
+~~~csharp
+var scores = new List<int> { 3, 8, 11, 12, 15 };
 
-### ۱. رابط `IEnumerable<T>`
-تقریباً تمام متدهای LINQ بر روی یک دنباله (Sequence) از داده‌ها کار می‌کنند. در دات‌نت، این دنباله با رابط `IEnumerable<T>` نمایش داده می‌شود. هر چیزی که این رابط را پیاده‌سازی کند (مثل `List<T>`, `T[]`, `Dictionary<TKey, TValue>`)، می‌تواند از قدرت LINQ استفاده کند.
-
-### ۲. عبارات لامبدا (Lambda Expressions)
-عبارات لامبدا (`=>`) روشی کوتاه و قدرتمند برای نوشتن توابع بی‌نام (Anonymous Functions) هستند. تقریباً تمام متدهای LINQ یک تابع به عنوان ورودی می‌گیرند تا منطق شما را روی داده‌ها اعمال کنند.
-
-```csharp
-// This lambda expression checks if a number is even.
-n => n % 2 == 0
-
-// General structure:
-// (parameters) => { logic }
-```
-
-### ۳. اجرای معوق (Deferred Execution)
-🧠 این یکی از مهم‌ترین و جالب‌ترین ویژگی‌های LINQ است! بسیاری از متدهای LINQ (مثل `Where`, `Select`, `OrderBy`) **بلافاصله اجرا نمی‌شوند**. آن‌ها فقط یک "دستورالعمل" یا "Query" می‌سازند. این کوئری زمانی اجرا می‌شود که شما واقعاً به نتایج نیاز داشته باشید، مثلاً وقتی روی آن یک حلقه `foreach` می‌زنید یا آن را به یک لیست تبدیل می‌کنید (`.ToList()`).
-
-**مزیت:** این کار باعث بهینگی فوق‌العاده‌ای می‌شود. اگر شما یک کوئری پیچیده روی یک لیست میلیونی بنویسید ولی فقط ۵ آیتم اول آن را بخواهید، LINQ فقط به اندازه‌ای که لازم است داده‌ها را پردازش می‌کند.
-
-### ۴. اجرای فوری (Immediate Execution)
-در مقابل، متدهایی مثل `ToList()`, `ToArray()`, `Count()`, `First()`, `Max()` کوئری را **بلافاصله** اجرا می‌کنند و نتیجه را برمی‌گردانند.
-
-```csharp
-// Sample data source
-var numbers = new List<int> { 1, 2, 3, 4, 5, 6 };
-
-// --- Deferred Execution ---
-// The query is defined here, but not executed yet.
-// No processing happens on this line.
-var evenNumbersQuery = numbers.Where(n => n % 2 == 0);
-
-// --- Immediate Execution ---
-// The query runs here because we start iterating over the results.
-foreach (var num in evenNumbersQuery)
+var manual = new List<int>();
+foreach (int score in scores)
 {
-    Console.WriteLine(num); // Output: 2, 4, 6
+    if (score % 2 == 0)
+        manual.Add(score);
 }
 
-// This method immediately executes the query and stores the results in a new list.
-List<int> evenNumbersList = numbers.Where(n => n % 2 == 0).ToList();
-```
+IEnumerable<int> query = scores.Where(score => score % 2 == 0);
+List<int> result = query.ToList();
+Console.WriteLine(string.Join(", ", manual)); // 8, 12
+Console.WriteLine(string.Join(", ", result)); // 8, 12
+~~~
 
----
+در score => score % 2 == 0، سمت چپ ورودی یک‌بار اجرای تابع است. سمت راست یک bool می‌سازد. Where برای هر عضو این سؤال را می‌پرسد و عضوهایی را عبور می‌دهد که پاسخشان true است. IEnumerable<int> یعنی دنباله‌ای از int که می‌شود با foreach پیمایشش کرد. ToList آن دنباله را همان لحظه می‌خواند و نتیجه را در یک لیست تازه می‌گذارد.
 
-## ⚙️ دسته‌بندی متدهای LINQ
+## مدل‌های فروشگاه
+<a id="models"></a>
 
-حالا وقتشه که به سراغ اصل مطلب برویم! متدهای LINQ را می‌توان در چند دسته اصلی طبقه‌بندی کرد:
+هر محصول یک شناسه، دسته، نام، قیمت واحد و تعداد موجود دارد. سفارش شامل چند ردیف است و هر ردیف با ProductId به محصول وصل می‌شود. دستهٔ Office هیچ محصولی ندارد و عمداً برای تمرین اتصال بیرونی در داده‌ها آمده است. decimal و پسوند m را برای قیمت‌ها به کار می‌بریم.
 
-### ۱. متدهای پالایش (Filtering)
-این متدها برای فیلتر کردن یک دنباله بر اساس یک شرط مشخص استفاده می‌شوند.
-
-#### `Where`
-شایع‌ترین و پرکاربردترین متد LINQ. دنباله‌ای جدید از عناصری که شرط شما را برآورده می‌کنند، برمی‌گرداند.
-
-```csharp
-// Example 1: Find even numbers
-var numbers = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
-var evenNumbers = numbers.Where(n => n % 2 == 0); // Result: { 2, 4, 6, 8, 10 }
-
-// Example 2: Find expensive products
-public class Product { public string Name; public double Price; }
+~~~csharp
 var products = new List<Product>
 {
-    new Product { Name = "Laptop", Price = 1200 },
-    new Product { Name = "Mouse", Price = 50 },
-    new Product { Name = "Keyboard", Price = 150 }
+    new(1, 10, "Keyboard", 80m, 4),
+    new(2, 10, "Mouse", 25m, 0),
+    new(3, 10, "Monitor", 220m, 2),
+    new(4, 20, "Notebook", 8m, 9),
+    new(5, 20, "Pen", 3m, 12),
+    new(6, null, "Gift Card", 50m, 5)
 };
-var expensiveProducts = products.Where(p => p.Price > 100); // Result contains Laptop and Keyboard
-```
-
-#### `OfType`
-دنباله‌ای را بر اساس نوع داده‌ای خاص فیلتر می‌کند. بسیار کاربردی وقتی با یک لیست از نوع `object` کار می‌کنید.
-
-```csharp
-// A sample mixed-type list using the non-generic ArrayList
-var mixedList = new ArrayList { 1, "Hello", 3.14, "World", 5, true };
-
-// Filter and extract only the strings from the list
-var strings = mixedList.OfType<string>(); // Result: { "Hello", "World" }
-
-// Filter and extract only the integers from the list
-var integers = mixedList.OfType<int>(); // Result: { 1, 5 }
-```
-
----
-
-### ۲. متدهای تبدیل (Projection)
-این متدها شکل یا ساختار عناصر دنباله را تغییر می‌دهند.
-
-#### `Select`
-از هر عنصر در دنباله ورودی، یک عنصر جدید در دنباله خروجی تولید می‌کند. به عبارت دیگر، داده‌ها را از یک شکل به شکل دیگر "تبدیل" (Project) می‌کند.
-
-```csharp
-// Example 1: Get the square of each number
-var numbers = new List<int> { 1, 2, 3, 4, 5 };
-var squares = numbers.Select(n => n * n); // Result: { 1, 4, 9, 16, 25 }
-
-// Example 2: Extract only the product names
-var productNames = products.Select(p => p.Name); // Result: { "Laptop", "Mouse", "Keyboard" }
-
-// Example 3: Project to a new anonymous type with different properties
-var productInfo = products.Select(p => new {
-    ProductName = p.Name,
-    PriceInToman = p.Price * 50000 // Let's assume a conversion rate
-});
-// The result is a list of new objects, each with ProductName and PriceInToman properties
-```
-
-#### `SelectMany`
-این متد کمی پیشرفته‌تر است. وقتی هر عنصر از دنباله شما، خودش یک دنباله دیگر باشد (مثل لیستِ لیست‌ها)، `SelectMany` همه این زیرلیست‌ها را در یک لیست واحد و "تخت" (Flat) ادغام می‌کند.
-
-```csharp
-public class Author { public string Name; public List<string> Books; }
-var authors = new List<Author>
-{
-    new Author { Name = "Martin Fowler", Books = new List<string> { "Refactoring", "PoEAA" } },
-    new Author { Name = "Robert C. Martin", Books = new List<string> { "Clean Code", "Clean Architecture" } }
-};
-
-// Using 'Select' would give us a list of lists (IEnumerable<List<string>>)
-var listOfBookLists = authors.Select(a => a.Books);
-// Result: { { "Refactoring", "PoEAA" }, { "Clean Code", "Clean Architecture" } }
-
-// 'SelectMany' flattens the sequence of lists into a single sequence of strings
-var allBooks = authors.SelectMany(a => a.Books);
-// Result: { "Refactoring", "PoEAA", "Clean Code", "Clean Architecture" }
-```
-
----
-
-### ۳. متدهای مرتب‌سازی (Ordering)
-برای مرتب کردن عناصر یک دنباله استفاده می‌شوند.
-
-#### `OrderBy` & `OrderByDescending`
-دنباله را بر اساس یک کلید مشخص به صورت صعودی (`OrderBy`) یا نزولی (`OrderByDescending`) مرتب می‌کنند.
-
-```csharp
-// Example 1: Sort numbers
-var numbers = new List<int> { 5, 2, 8, 1, 9 };
-var sortedNumbers = numbers.OrderBy(n => n); // Result: { 1, 2, 5, 8, 9 }
-var reverseSortedNumbers = numbers.OrderByDescending(n => n); // Result: { 9, 8, 5, 2, 1 }
-
-// Example 2: Sort products by their price
-var sortedByPrice = products.OrderBy(p => p.Price); // Result: Mouse, Keyboard, Laptop
-```
-
-#### `ThenBy` & `ThenByDescending`
-برای مرتب‌سازی ثانویه استفاده می‌شوند. یعنی وقتی دو عنصر بر اساس کلید اول یکسان بودند، از این متد برای مرتب‌سازی آن‌ها بر اساس کلید دوم استفاده می‌شود.
-
-```csharp
-public class Person { public string City; public string Name; }
-var people = new List<Person>
-{
-    new Person { City = "Tehran", Name = "Ali" },
-    new Person { City = "Shiraz", Name = "Sara" },
-    new Person { City = "Tehran", Name = "Reza" }
-};
-
-// First, order by City, and for those with the same city, order by Name
-var sortedPeople = people.OrderBy(p => p.City).ThenBy(p => p.Name);
-// Resulting order:
-// { City = "Shiraz", Name = "Sara" }
-// { City = "Tehran", Name = "Ali" }
-// { City = "Tehran", Name = "Reza" }
-```
-
----
-
-### ۴. متدهای گروه‌بندی (Grouping)
-عناصر یک دنباله را بر اساس یک کلید مشترک در گروه‌های مختلف دسته‌بندی می‌کنند.
-
-#### `GroupBy`
-این متد یک دنباله از گروه‌ها را برمی‌گرداند. هر گروه یک کلید (`Key`) و لیستی از عناصری که در آن گروه قرار دارند را شامل می‌شود.
-
-```csharp
-public class Product { public string Name; public string Category; public double Price; }
-var products = new List<Product>
-{
-    new Product { Name = "Laptop", Category = "Electronics", Price = 1200 },
-    new Product { Name = "Keyboard", Category = "Electronics", Price = 150 },
-    new Product { Name = "Apple", Category = "Fruit", Price = 2 },
-    new Product { Name = "Banana", Category = "Fruit", Price = 1.5 }
-};
-
-// Group the products by their Category property
-var productsByCategory = products.GroupBy(p => p.Category);
-
-// Now, we can iterate over the groups
-foreach (var group in productsByCategory)
-{
-    // group.Key holds the category name (e.g., "Electronics")
-    Console.WriteLine($"Category: {group.Key}");
-    
-    // 'product' is an item within the current group
-    foreach (var product in group)
-    {
-        Console.WriteLine($"  - {product.Name}");
-    }
-}
-// Output:
-// Category: Electronics
-//   - Laptop
-//   - Keyboard
-// Category: Fruit
-//   - Apple
-//   - Banana
-```
-
----
-
-### ۵. متدهای اتصال (Joining)
-برای ترکیب دو دنباله بر اساس یک کلید مشترک استفاده می‌شوند (شبیه `JOIN` در SQL).
-
-#### `Join`
-این متد یک `INNER JOIN` انجام می‌دهد. یعنی فقط عناصری را برمی‌گرداند که در هر دو دنباله کلید مشترک داشته باشند.
-
-```csharp
-public class Category { public int Id; public string Name; }
-public class Product { public string Name; public int CategoryId; }
-
 var categories = new List<Category>
 {
-    new Category { Id = 1, Name = "Electronics" },
-    new Category { Id = 2, Name = "Fruits" }
+    new(10, "Tech"), new(20, "Stationery"), new(30, "Office")
 };
-var products = new List<Product>
+var orders = new List<Order>
 {
-    new Product { Name = "Laptop", CategoryId = 1 },
-    new Product { Name = "Apple", CategoryId = 2 },
-    new Product { Name = "Headphones", CategoryId = 1 }
+    new(101, true, new List<OrderLine> { new(1, 2), new(4, 3) }),
+    new(102, true, new List<OrderLine> { new(3, 1), new(5, 4) }),
+    new(103, false, new List<OrderLine> { new(2, 1) })
 };
+~~~
 
-var productWithCategory = products.Join(
-    categories,                        // The second (inner) sequence to join with.
-    product => product.CategoryId,     // Key selector for the first (outer) sequence.
-    category => category.Id,           // Key selector for the second (inner) sequence.
-    (product, category) => new {       // A function to create the result object from a matching pair.
-        ProductName = product.Name,
-        CategoryName = category.Name
-    });
+این نوع‌ها را پایین Program.cs تعریف کن. record نوعی با برابری مقداری است و برای مدل‌های سادهٔ مثال مناسب است. علامت ? در int? اجازه می‌دهد محصولی مثل Gift Card دسته نداشته باشد.
 
-// The result is a flat sequence of combined objects.
-// { ProductName = "Laptop", CategoryName = "Electronics" }
-// { ProductName = "Apple", CategoryName = "Fruits" }
-// { ProductName = "Headphones", CategoryName = "Electronics" }
-```
+~~~csharp
+record Product(int Id, int? CategoryId, string Name, decimal Price, int Stock);
+record Category(int Id, string Name);
+record Order(int Id, bool IsPaid, List<OrderLine> Lines);
+record OrderLine(int ProductId, int Quantity);
+record ProductDto(int Id, string Title, decimal UnitPrice);
+record CategorySalesDto(string Category, int Units, decimal Revenue);
+~~~
 
----
+## فیلتر کردن و ساخت زنجیره
+<a id="filter"></a>
 
-### ۶. متدهای تجميع (Aggregation)
-این متدها یک عملیات محاسباتی روی کل دنباله انجام می‌دهند و **یک مقدار واحد** را برمی‌گردانند. این متدها باعث **اجرای فوری** کوئری می‌شوند.
+Where شکل عضو را حفظ می‌کند. در مثال دوم، خروجی اولین Where به دومین Where می‌رسد و شروط عملاً با && ترکیب می‌شوند. Select شکل عضو را تغییر می‌دهد. اینجا از Product فقط نامش باقی می‌ماند. هر مرحله را با نگاه به نوع ورودی و خروجی بخوان.
 
-* `Count()`: تعداد عناصر دنباله را برمی‌گرداند.
-* `Sum()`: مجموع مقادیر عددی دنباله را حساب می‌کند.
-* `Average()`: میانگین مقادیر عددی را حساب می‌کند.
-* `Min()`: کمترین مقدار را پیدا می‌کند.
-* `Max()`: بیشترین مقدار را پیدا می‌کند.
+~~~csharp
+var available = products.Where(p => p.Stock > 0);
+var names = available
+    .Where(p => p.Price >= 10m && p.Price <= 100m)
+    .Select(p => p.Name)
+    .ToList();
 
-```csharp
-var numbers = new List<int> { 1, 2, 3, 4, 5, 10 };
+Console.WriteLine(string.Join(", ", names)); // Keyboard, Gift Card
+~~~
 
-// Count all items in the list.
-int count = numbers.Count(); // Result: 6
+وقتی جایگاه عضو لازم است، overload اندیس‌دار از صفر شروع می‌کند. اندیس به دنباله‌ای تعلق دارد که همان مرحله دریافت می‌کند. پس Where((p, index) => ...) بعد از یک فیلتر، اندیس دنبالهٔ فیلترشده را می‌بیند.
 
-// Count only the items that satisfy a condition.
-int evenCount = numbers.Count(n => n % 2 == 0); // Result: 3
+~~~csharp
+var alternating = products.Where((p, index) => index % 2 == 0);
+Console.WriteLine(string.Join(", ", alternating.Select(p => p.Name)));
+// Keyboard, Monitor, Pen
 
-// Calculate the sum of all numbers.
-long sum = numbers.Sum(); // Result: 25
+var mixed = new object?[] { 12, "pen", null, "book" };
+Console.WriteLine(string.Join(", ", mixed.OfType<string>())); // pen, book
+~~~
 
-// Calculate the average.
-double average = numbers.Average(); // Result: 4.166...
+OfType فقط اعضای سازگار با نوع خواسته‌شده را عبور می‌دهد. Cast<string>() تلاش می‌کند همهٔ اعضا را به string تبدیل نوع دهد و در زمان پیمایش برای عدد ۱۲ خطا می‌دهد. Cast متن «۱۲» را به عدد تبدیل نمی‌کند.
 
-// Find the minimum and maximum values.
-int min = numbers.Min(); // Result: 1
-int max = numbers.Max(); // Result: 10
-```
+## خروجی مدل، نوع ناشناس، Tuple و DTO
+<a id="projection"></a>
 
-#### `Aggregate`
-این یک متد قدرتمند و عمومی برای تجميع است. یک مقدار اولیه (seed) می‌گیرد و یک تابع را روی تک‌تک عناصر اعمال می‌کند تا نتیجه نهایی را بسازد.
+یک سؤال مشترک را چهار جور پاسخ بده: «کالاهای موجود چه هستند؟». خروجی مدل تمام ویژگی‌های Product را در اختیار کد داخلی می‌گذارد. نوع ناشناس با new { ... } برای خروجی محلی کوتاه است. Tuple چند مقدار را سبک و سریع کنار هم نگه می‌دارد. DTO یک نوع نام‌دار با فیلدهای مشخص برای مرزهایی مثل خروجی یک متد یا پاسخ API است.
 
-```csharp
-// Example 1: Calculate the product of all numbers (like a factorial).
-var numbers = new List<int> { 1, 2, 3, 4 };
-// Calculation: 1*1=1 -> 1*2=2 -> 2*3=6 -> 6*4=24
-// 'acc' is the accumulator, 'current' is the current element.
-int product = numbers.Aggregate(1, (acc, current) => acc * current); // Result: 24
+~~~csharp
+var inStock = products.Where(p => p.Stock > 0);
 
-// Example 2: Create a comma-separated string from a list of names.
-var names = new List<string> { "Ali", "Reza", "Sara" };
-string csv = names.Aggregate((acc, current) => acc + ", " + current); // Result: "Ali, Reza, Sara"
-```
+List<Product> fullModels = inStock.ToList();
+var localRows = inStock.Select(p => new { p.Id, Title = p.Name }).ToList();
+var pairs = inStock.Select(p => (Title: p.Name, p.Stock)).ToList();
+List<ProductDto> dtoRows = inStock
+    .Select(p => new ProductDto(p.Id, p.Name, p.Price))
+    .ToList();
 
----
+Console.WriteLine(fullModels[0].Stock);    // 4
+Console.WriteLine(localRows[0].Title);    // Keyboard
+Console.WriteLine(pairs[0].Stock);        // 4
+Console.WriteLine(dtoRows[0].UnitPrice);  // 80
+~~~
 
-### ۷. متدهای سورها (Quantifiers)
-این متدها یک مقدار `bool` برمی‌گردانند و مشخص می‌کنند که آیا برخی یا همه عناصر یک شرط را برآورده می‌کنند یا نه. این‌ها هم باعث **اجرای فوری** می‌شوند.
+DTO را با توجه به نیاز مصرف‌کننده تعریف کن. اینجا UnitPrice مفید است و Stock در قرارداد خروجی جایی ندارد. ToList ظرف خروجی را تازه می‌سازد. در خروجی مدل، عناصر همچنان به همان اشیای منبع اشاره می‌کنند و ساخت لیست معادل کپی عمیق نیست.
 
-* `Any()`: چک می‌کند آیا **حداقل یک عنصر** در دنباله وجود دارد (یا یک شرط را برآورده می‌کند).
-* `All()`: چک می‌کند آیا **تمام عناصر** دنباله یک شرط را برآورده می‌کنند.
-* `Contains()`: چک می‌کند آیا دنباله شامل یک عنصر خاص است.
+## Delegate: شرط و تبدیل قابل استفادهٔ مجدد
+<a id="delegates"></a>
 
-```csharp
-var numbers = new List<int> { 2, 4, 6, 8, 10, 11 };
+Delegate نوع یک تابع را توصیف می‌کند. Func<Product, bool> یعنی تابعی با یک ورودی Product و یک خروجی bool. Where همین امضا را برای شرط ساده می‌گیرد. هر چهار شکل زیر شرط یکسانی را بیان می‌کنند. در حالت method group نام متد IsInStock را بدون پرانتز می‌دهیم تا Where خودش آن را برای هر محصول صدا بزند.
 
-// Does at least one odd number exist in the list?
-bool hasAnyOdd = numbers.Any(n => n % 2 != 0); // Result: true (because of 11)
+~~~csharp
+static bool IsInStock(Product p) => p.Stock > 0;
 
-// Are all numbers in the list even?
-bool areAllEven = numbers.All(n => n % 2 == 0); // Result: false (because of 11)
+Func<Product, bool> lambda = p => p.Stock > 0;
+Func<Product, bool> method = IsInStock;
+Func<Product, bool> anonymous = delegate (Product p) { return p.Stock > 0; };
+Predicate<Product> listRule = IsInStock;
 
-// Does the list contain the number 6?
-bool containsSix = numbers.Contains(6); // Result: true
-```
+Console.WriteLine(products.Count(lambda));                    // 5
+Console.WriteLine(products.Count(method));                    // 5
+Console.WriteLine(products.Count(anonymous));                 // 5
+Console.WriteLine(products.FindAll(listRule).Count);           // 5
+Console.WriteLine(products.Count(p => listRule(p)));           // 5
+~~~
 
----
+Predicate<Product> هم bool برمی‌گرداند اما نوع Delegate آن مستقل است. List<T>.FindAll آن را مستقیم می‌گیرد و همان لحظه لیست می‌سازد. برای استفاده از آن در Where، آن را داخل لامبدا صدا بزن. Action<T> خروجی ندارد و برای کاری مثل چاپ است. Select به Func نیاز دارد، چون باید مقداری برای عضو خروجی دریافت کند.
 
-### ۸. عملگرهای عنصری (Element Operators)
-این متدها یک عنصر خاص را از دنباله برمی‌گردانند و باعث **اجرای فوری** کوئری می‌شوند.
+~~~csharp
+static Func<Product, bool> Rule(decimal minPrice, bool onlyInStock)
+    => product => product.Price >= minPrice && (!onlyInStock || product.Stock > 0);
 
-* `First()` / `FirstOrDefault()`: اولین عنصر دنباله (یا اولین عنصری که شرط را برآورده کند) را برمی‌گرداند.
-* `Last()` / `LastOrDefault()`: آخرین عنصر دنباله را برمی‌گرداند.
-* `Single()` / `SingleOrDefault()`: تنها عنصر دنباله را برمی‌گرداند.
+Func<Product, ProductDto> map = p => new ProductDto(p.Id, p.Name, p.Price);
+Action<ProductDto> print = dto => Console.WriteLine(dto.Title);
+var selected = products.Where(Rule(50m, true)).Select(map);
+foreach (var dto in selected)
+    print(dto); // Keyboard, Monitor, Gift Card (one per line)
+~~~
 
-> 💡 **نکته مهم:**
-> * متدهای بدون `OrDefault` (مثل `First`, `Single`): اگر عنصری پیدا نشود یا شرط برقرار نباشد، یک **Exception** پرتاب می‌کنند. `Single` همچنین اگر بیش از یک عنصر پیدا شود، Exception می‌دهد.
-> * متدهای با `OrDefault` (مثل `FirstOrDefault`): اگر عنصری پیدا نشود، مقدار پیش‌فرض آن نوع را برمی‌گردانند (مثلاً `null` برای اشیاء یا `0` برای `int`). اگر همیشه مطمئن نیستید که عنصری وجود خواهد داشت، این گزینه‌ها امن‌تر هستند.
+تابع Rule از پارامترهایش در لامبدا استفاده می‌کند. به این رفتار closure می‌گویند. اگر لامبدا متغیر قابل تغییری در محیط بیرون را بگیرد، مقدار آن متغیر هنگام پیمایش خوانده می‌شود. برای تثبیت یک شرط قابل تغییر، مقدار را جداگانه در متغیری که دیگر تغییر نمی‌دهی ذخیره کن.
 
-```csharp
-var numbers = new List<int> { 5, 10, 15, 20 };
+## Method Syntax و Query Syntax
+<a id="syntax"></a>
 
-// Get the very first element.
-int first = numbers.First(); // Result: 5
+دو شکل زیر یک نتیجه دارند. در Query Syntax نامی مثل p به هر عضو داده می‌شود و بعد شرط، ترتیب و خروجی خوانده می‌شوند. کامپایلر آن را به فراخوانی متدها تبدیل می‌کند. می‌توانی نتیجهٔ Query Syntax را هم با ToList، Any یا Take ادامه بدهی.
 
-// Get the first element that is greater than 10.
-int firstGreaterThan10 = numbers.First(n => n > 10); // Result: 15
+~~~csharp
+var methods = products.Where(p => p.Stock > 0)
+    .OrderBy(p => p.Price)
+    .Select(p => p.Name);
 
-// This will throw an InvalidOperationException because no element matches the condition.
-// int error = numbers.First(n => n > 100);
+var query = from p in products
+            where p.Stock > 0
+            orderby p.Price
+            select p.Name;
 
-// This is safer. It returns the default value for int (0) because no element matches.
-int safeValue = numbers.FirstOrDefault(n => n > 100); // Result: 0
+Console.WriteLine(methods.SequenceEqual(query)); // True
+Console.WriteLine(string.Join(", ", query.Take(3))); // Pen, Notebook, Gift Card
+~~~
 
-// A common use case: find a specific item by its unique ID.
-// 'SingleOrDefault' is great here because IDs should be unique.
-var product = products.SingleOrDefault(p => p.Id == 123);
-```
+## مرتب‌سازی و صفحه‌بندی
+<a id="order"></a>
 
----
+OrderBy کلید اصلی را تعیین می‌کند و ThenBy فقط در صورت برابر بودن کلید قبلی تصمیم می‌گیرد. استفاده از OrderBy دوم یک مرتب‌سازی اصلی تازه می‌سازد. برای صفحه‌بندی ابتدا ترتیب قطعی بساز، مثلاً با Id یکتا در انتها. Skip تعداد عضوهای ردشده را می‌گیرد و Take اندازهٔ صفحه را تعیین می‌کند.
 
-### ۹. متدهای تولید (Generation)
-این متدها برای ساختن دنباله‌های جدید از صفر استفاده می‌شوند.
+~~~csharp
+int page = 2;
+int pageSize = 2;
+var pageRows = products
+    .OrderByDescending(p => p.Stock > 0)
+    .ThenBy(p => p.Price)
+    .ThenBy(p => p.Id)
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .Select(p => p.Name);
 
-* `Range(start, count)`: یک دنباله از اعداد صحیح را در یک بازه مشخص تولید می‌کند.
-* `Repeat(element, count)`: یک دنباله با تکرار یک عنصر به تعداد مشخص تولید می‌کند.
-* `Empty<T>()`: یک دنباله خالی از نوع مشخص `T` تولید می‌کند.
+Console.WriteLine(string.Join(", ", pageRows)); // Gift Card, Keyboard
+~~~
 
-```csharp
-// Generate a sequence of numbers from 1 to 10.
-var oneToTen = Enumerable.Range(1, 10); // Result: { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
+برای ورودی واقعی، page و pageSize را پیش از محاسبه اعتبارسنجی کن. TakeWhile و SkipWhile به شرط روی ابتدای دنباله وابسته‌اند. نمونهٔ بعدی در ۲ متوقف می‌شود و ۹ را هم بررسی نمی‌کند.
 
-// Create a sequence by repeating the string "Hello" 5 times.
-var hellos = Enumerable.Repeat("Hello", 5); // Result: { "Hello", "Hello", "Hello", "Hello", "Hello" }
+~~~csharp
+var values = new[] { 5, 6, 2, 9 };
+Console.WriteLine(string.Join(", ", values.TakeWhile(n => n >= 5))); // 5, 6
+Console.WriteLine(string.Join(", ", values.SkipWhile(n => n >= 5))); // 2, 9
+~~~
 
-// Create an empty list of Products. Useful to avoid null reference exceptions.
-var emptyProducts = Enumerable.Empty<Product>();
-```
+## جست‌وجو، عضویت و انتخاب یک عضو
+<a id="elements"></a>
 
----
+Any می‌پرسد آیا دست‌کم یک تطابق وجود دارد. All می‌پرسد آیا مورد نقض وجود ندارد، پس برای فهرست خالی true است. Contains وقتی مفید است که دنبال یک مقدار مشخص هستی. FirstOrDefault در نبود تطابق مقدار پیش‌فرض می‌دهد. SingleOrDefault علاوه بر پوشش نبودن، در صورت بیش از یک تطابق خطا می‌دهد و برای بیان انتظار یکتایی مناسب است.
 
-### ۱۰. عملگرهای مجموعه (Set Operators)
-این متدها عملیاتی شبیه به نظریه مجموعه‌ها (اجتماع، اشتراک، تفاضل) را روی دو دنباله انجام می‌دهند.
+~~~csharp
+Console.WriteLine(products.Any(p => p.Stock == 0));       // True
+Console.WriteLine(products.All(p => p.Price > 0));        // True
+Console.WriteLine(new[] { 10, 20 }.Contains(30));          // False
+Console.WriteLine(Array.Empty<int>().All(n => n > 0));   // True
 
-* `Distinct()`: عناصر تکراری را از یک دنباله حذف می‌کند.
-* `Union()`: اجتماع دو دنباله را برمی‌گرداند (بدون تکرار).
-* `Intersect()`: اشتراک دو دنباله را برمی‌گرداند (عناصری که در هر دو وجود دارند).
-* `Except()`: تفاضل دو دنباله را برمی‌گرداند (عناصری که در دنباله اول هستند ولی در دومی نیستند).
+var missing = products.FirstOrDefault(p => p.Id == 999);
+Console.WriteLine(missing?.Name ?? "Unknown");           // Unknown
+Console.WriteLine(products.Single(p => p.Id == 3).Name); // Monitor
+Console.WriteLine(products.Last().Name);                 // Gift Card
+Console.WriteLine(products.ElementAt(1).Name);            // Mouse
+~~~
 
-```csharp
-var listA = new List<int> { 1, 2, 3, 4, 4 };
-var listB = new List<int> { 3, 4, 5, 6 };
+First و Last در ورودی خالی و Single در صفر یا بیش از یک تطابق خطا می‌دهند. ElementAt در اندیس نامعتبر خطا می‌دهد و ElementAtOrDefault مقدار پیش‌فرض می‌دهد. صفر برای int ممکن است دادهٔ واقعی باشد. برای تشخیص نبود مقدار، خروجی را به int? تبدیل کن یا پیش‌فرض مشخصی را صریح بفرست.
 
-// Remove duplicates from listA.
-var distinct = listA.Distinct(); // Result: { 1, 2, 3, 4 }
+~~~csharp
+int? even = new[] { 1, 3 }.Where(n => n % 2 == 0)
+    .Select(n => (int?)n).FirstOrDefault();
+Console.WriteLine(even?.ToString() ?? "No match"); // No match
+~~~
 
-// Combine both lists, without duplicates.
-var union = listA.Union(listB); // Result: { 1, 2, 3, 4, 5, 6 }
+## تجمیع: شمارش، مجموع، میانگین و Aggregate
+<a id="aggregate"></a>
 
-// Get elements that exist in both lists.
-var intersect = listA.Intersect(listB); // Result: { 3, 4 }
+Count تعداد اعضا را می‌دهد. Sum(p => p.Stock) واحدهای موجود را جمع می‌کند و Sum(p => p.Price * p.Stock) ارزش موجودی را حساب می‌کند. Min و Max مقدار را می‌دهند و MinBy و MaxBy خود عضو را بر اساس کلید برمی‌گردانند. Aggregate زمانی مفید است که یک مقدار اولیه و قانون به‌روزرسانی سفارشی داری.
 
-// Get elements from listA that are not in listB.
-var except = listA.Except(listB); // Result: { 1, 2 }
-```
+~~~csharp
+Console.WriteLine(products.Count(p => p.Stock > 0));        // 5
+Console.WriteLine(products.Sum(p => p.Stock));              // 32
+Console.WriteLine(products.Sum(p => p.Price * p.Stock));    // 1118
+Console.WriteLine(products.MaxBy(p => p.Price)?.Name);       // Monitor
+Console.WriteLine(new[] { 3, 6, 9 }.Average());             // 6
+Console.WriteLine(new[] { 2, 3, 4 }.Aggregate(1, (total, n) => total * n)); // 24
+~~~
 
----
+Average روی دنبالهٔ خالی از عددهای غیرnullable خطا می‌دهد. با انتخاب decimal?، ورودی خالی یا تماماً null میانگین null می‌دهد. Sum روی دنبالهٔ عددی خالی صفر می‌دهد. Aggregate بدون مقدار اولیه برای دنبالهٔ خالی خطا می‌دهد.
 
-## 🎉 جمع‌بندی نهایی
+~~~csharp
+decimal? average = products.Where(p => p.Stock > 100)
+    .Average(p => (decimal?)p.Price);
+Console.WriteLine(average?.ToString() ?? "No data"); // No data
+~~~
 
-شما اکنون یک دید بسیار جامع و کامل از قدرتمندترین متدهای LINQ دارید. کلید تسلط بر LINQ، **تمرین** و **ترکیب این متدها** با یکدیگر است. یک کوئری LINQ خوب، زنجیره‌ای (Chain) از این متدهاست که داده‌ها را مرحله به مرحله پالایش، تبدیل و مرتب می‌کند تا به نتیجه دلخواه برسید.
+## لیست‌های تودرتو و SelectMany
+<a id="flatten"></a>
 
-```csharp
-// Advanced combined example:
-// From a list of products, get the names of the top 3 most expensive "Electronics" products,
-// sorted alphabetically.
+Select برای هر سفارش یک List<OrderLine> می‌دهد. SelectMany همهٔ ردیف‌های سفارش‌ها را در یک دنبالهٔ OrderLine قرار می‌دهد. با overload دوم می‌توانی هنگام مسطح‌سازی، شناسهٔ سفارش والد را هم نگه داری.
 
-var result = products
-    .Where(p => p.Category == "Electronics") // 1. Filter by category.
-    .OrderByDescending(p => p.Price)         // 2. Order by price from high to low.
-    .Take(3)                                 // 3. Take the top 3 most expensive ones.
-    .OrderBy(p => p.Name)                    // 4. Now, order these 3 alphabetically by name.
-    .Select(p => p.Name);                    // 5. Finally, select only their names.
-```
+~~~csharp
+var paid = orders.Where(o => o.IsPaid);
+IEnumerable<List<OrderLine>> nested = paid.Select(o => o.Lines);
+IEnumerable<OrderLine> flat = paid.SelectMany(o => o.Lines);
+var withOrder = paid.SelectMany(o => o.Lines,
+    (order, line) => new { OrderId = order.Id, line.ProductId, line.Quantity });
 
-امیدوارم این راهنما برای شما مفید بوده باشد. موفق باشید و از کدنویسی لذت ببرید! ❤️
+Console.WriteLine(nested.Count()); // 2 paid orders
+Console.WriteLine(flat.Sum(line => line.Quantity)); // 10 units
+Console.WriteLine(string.Join(", ", withOrder.Select(row => row.OrderId)));
+// 101, 101, 102, 102
+~~~
+
+## گروه‌بندی و جست‌وجو با کلید
+<a id="group"></a>
+
+نتیجهٔ GroupBy دنباله‌ای از گروه‌هاست. هر گروه یک Key دارد و خودش قابل پیمایش است. در مثال اول کلید nullable است، پس کالاهای بدون دسته هم گروه خودشان را دارند. ToLookup داده را همان لحظه در ساختاری با چند عضو به‌ازای هر کلید آماده می‌کند. ToDictionary هر کلید را به یک مقدار وصل می‌کند و کلید تکراری خطا می‌دهد.
+
+~~~csharp
+var summary = products.GroupBy(p => p.CategoryId)
+    .Select(g => new { Category = g.Key, Products = g.Count(), Stock = g.Sum(p => p.Stock) });
+
+foreach (var row in summary)
+    Console.WriteLine($"{row.Category?.ToString() ?? "None"}: {row.Products}, {row.Stock}");
+// 10: 3, 6
+// 20: 2, 21
+// None: 1, 5
+
+var categoryLookup = products.ToLookup(p => p.CategoryId);
+Console.WriteLine(categoryLookup[30].Count()); // 0
+
+var byId = products.ToDictionary(p => p.Id);
+Console.WriteLine(byId.TryGetValue(3, out var match) ? match.Name : "Unknown"); // Monitor
+~~~
+
+## اتصال داخلی، گروهی و بیرونی
+<a id="joins"></a>
+
+Join برای هر جفت با کلید برابر یک نتیجه می‌دهد. اینجا پنج محصول دسته پیدا می‌کنند. GroupJoin برای هر عضو سمت بیرونی یک گروه از تطابق‌های سمت داخلی می‌دهد. با DefaultIfEmpty و مسطح کردن گروه، دستهٔ بدون کالا هم در خروجی می‌ماند.
+
+~~~csharp
+var inner = products.Join(categories,
+    p => p.CategoryId, c => (int?)c.Id,
+    (p, c) => new { Product = p.Name, Category = c.Name });
+
+var counts = categories.GroupJoin(products,
+    c => (int?)c.Id, p => p.CategoryId,
+    (c, group) => new { c.Name, Count = group.Count() });
+
+var left = from c in categories
+           join p in products on (int?)c.Id equals p.CategoryId into items
+           from p in items.DefaultIfEmpty()
+           select new { Category = c.Name, Product = p?.Name ?? "No product" };
+
+Console.WriteLine(inner.Count()); // 5
+Console.WriteLine(string.Join(", ", counts.Select(row => $"{row.Name}={row.Count}")));
+// Tech=3, Stationery=2, Office=0
+Console.WriteLine(left.Last()); // { Category = Office, Product = No product }
+~~~
+
+سمت چپ اتصال تعیین می‌کند کدام رکورد حتی وقتی تطابق ندارد بماند. برای حفظ Gift Card، باید محصولات را در سمت چپ قرار دهی. اگر کلیدی در هر دو سمت تکرار شود، Join همهٔ جفت‌های متناظر را تولید می‌کند. برای کلید مرکب در Query Syntax، می‌توانی دو نوع ناشناس با نام، ترتیب و نوع ویژگی‌های یکسان بسازی.
+
+## مجموعه‌ها، برابری و ترکیب دنباله‌ها
+<a id="sets"></a>
+
+Concat هر دو دنباله را پشت سر هم می‌گذارد و تکرارها باقی می‌مانند. Union اجتماع، Intersect اشتراک و Except اختلاف از سمت چپ را به شکل متمایز می‌دهند. SequenceEqual هم تعداد و هم ترتیب عناصر را مقایسه می‌کند.
+
+~~~csharp
+var a = new[] { 1, 2, 2, 3 };
+var b = new[] { 2, 4 };
+Console.WriteLine(string.Join(", ", a.Concat(b)));    // 1, 2, 2, 3, 2, 4
+Console.WriteLine(string.Join(", ", a.Union(b)));     // 1, 2, 3, 4
+Console.WriteLine(string.Join(", ", a.Intersect(b))); // 2
+Console.WriteLine(string.Join(", ", a.Except(b)));    // 1, 3
+Console.WriteLine(new[] { 1, 2 }.SequenceEqual(new[] { 2, 1 })); // False
+
+var labels = new[] { "Tech", "TECH", "Office" };
+Console.WriteLine(string.Join(", ", labels.Distinct(StringComparer.OrdinalIgnoreCase)));
+// Tech, Office
+
+var duplicateRows = products.Concat(products.Take(2));
+Console.WriteLine(duplicateRows.DistinctBy(p => p.Id).Count()); // 6
+~~~
+
+برای حذف تکرار با یک کلید تجاری، مثل شناسهٔ محصول، DistinctBy خواناست. وقتی مقایسهٔ کل شیء مهم است، برابری پیش‌فرض نوع را بشناس. record بر اساس مقادیر اعضایش مقایسه می‌شود و یک class معمولی بدون تعریف برابری معمولاً با هویت مرجع مقایسه می‌شود.
+
+## ساخت، بسته‌بندی و جفت‌کردن داده‌ها
+<a id="compose"></a>
+
+Range عددهای متوالی می‌سازد و آرگومان دومش تعداد است. Repeat یک مقدار را به تعداد خواسته‌شده تکرار می‌کند. Empty نمونهٔ خالیِ نوع مشخص می‌دهد. Append و Prepend یک عضو اضافه می‌کنند و منبع را تغییر نمی‌دهند. Chunk گروه‌های آرایه‌ای با اندازهٔ حداکثر تعیین‌شده می‌سازد. Zip اعضای هم‌اندیس را جفت می‌کند و با پایان دنبالهٔ کوتاه‌تر می‌ایستد.
+
+~~~csharp
+Console.WriteLine(string.Join(", ", Enumerable.Range(5, 3))); // 5, 6, 7
+Console.WriteLine(string.Join(", ", Enumerable.Repeat("new", 2))); // new, new
+Console.WriteLine(string.Join(", ", Enumerable.Empty<int>().Append(2).Prepend(1))); // 1, 2
+
+foreach (int[] batch in Enumerable.Range(1, 5).Chunk(2))
+    Console.WriteLine(string.Join(", ", batch)); // 1, 2 / 3, 4 / 5
+
+var zipped = new[] { "A", "B", "C" }.Zip(new[] { 10, 20 },
+    (name, score) => $"{name}={score}");
+Console.WriteLine(string.Join(", ", zipped)); // A=10, B=20
+~~~
+
+## زمان اجرا، تغییر منبع و هزینهٔ پیمایش
+<a id="execution"></a>
+
+مرحلهٔ تعریف پرس‌وجو را از خواندن نتیجه جدا کن. Where و Select معمولاً معوق و جریانی‌اند، یعنی می‌توانند یکی‌یکی نتیجه بدهند. OrderBy معوق است، ولی برای مرتب‌سازی معمول باید داده‌ها را قبل از تولید خروجی مرتب کند. GroupBy هم برای ساخت گروه‌ها داده‌ها را می‌خواند. Any و Count همان موقع پاسخ می‌دهند و ToList و ToArray همان موقع نتیجه را ذخیره می‌کنند.
+
+~~~csharp
+var values = new List<int> { 2, 5, 8 };
+var deferred = values.Where(n => n % 2 == 0);
+var snapshot = deferred.ToList();
+
+values.Add(10);
+Console.WriteLine(string.Join(", ", deferred)); // 2, 8, 10
+Console.WriteLine(string.Join(", ", snapshot)); // 2, 8
+~~~
+
+هر پیمایش دوباره می‌تواند شرط‌ها را دوباره اجرا کند. اگر هم تعداد و هم خود داده‌ها لازم‌اند و منبع گران است، یک بار ToList بزن و از Count همان لیست استفاده کن. اگر فقط وجود یک عضو مهم است، Any قصدت را مستقیم بیان می‌کند. فیلترهای مستقل را پیش از مرتب‌سازی یا اتصال اعمال کن تا حجم داده کمتر شود. تغییر List<T> حین پیمایش فعال می‌تواند پیمایش را نامعتبر و باعث خطا شود.
+
+## از IEnumerable تا IQueryable
+<a id="queryable"></a>
+
+برای List<T> بدنهٔ Func به‌صورت کد .NET روی اشیای حافظه اجرا می‌شود. در IQueryable<T>، اپراتورهایی مثل Where معمولاً Expression<Func<T, bool>> می‌گیرند. این ساختار به فراهم‌کننده اجازه می‌دهد بدنهٔ شرط را بخواند و در صورت پشتیبانی به زبان مقصد، مثل SQL، ترجمه کند.
+
+~~~csharp
+System.Linq.Expressions.Expression<Func<Product, bool>> rule = p => p.Stock > 0;
+IQueryable<Product> queryable = products.AsQueryable();
+var query = queryable.Where(rule).Select(p => p.Name);
+Console.WriteLine(query.Count()); // 5; still in memory
+~~~
+
+AsQueryable روی یک List ارتباط پایگاه داده ایجاد نمی‌کند. در EF Core بهتر است فیلتر، مرتب‌سازی و انتخاب ستون‌های DTO تا جایی که قابل ترجمه‌اند قبل از دریافت خروجی اجرا شوند. ToList داده را دریافت و ذخیره می‌کند. AsEnumerable مرز استفاده از اپراتورهای LINQ to Objects را مشخص می‌کند و خودش داده را همان لحظه دریافت نمی‌کند. رفتار ترجمه را با فراهم‌کنندهٔ واقعی بررسی کن.
+
+## پروژهٔ نهایی: گزارش فروش به تفکیک دسته
+<a id="project"></a>
+
+می‌خواهیم از سفارش‌های پرداخت‌شده، تعداد واحد و درآمد هر دسته را پیدا کنیم. زنجیره را مرحله‌به‌مرحله بساز. ابتدا سفارش‌های معتبر، بعد ردیف‌ها، سپس اتصال به محصولات، گروه‌بندی و در پایان DTO گزارش. برای این تمرین قیمت از کاتالوگ خوانده می‌شود. در سیستم واقعی قیمت زمان خرید باید در ردیف سفارش ثبت شده باشد تا تغییر قیمت گزارش گذشته را عوض نکند.
+
+~~~csharp
+var categoryNames = categories.ToDictionary(c => c.Id, c => c.Name);
+
+var report = orders
+    .Where(o => o.IsPaid)
+    .SelectMany(o => o.Lines)
+    .Join(products, line => line.ProductId, product => product.Id,
+        (line, product) => new { product.CategoryId, line.Quantity,
+                                  Revenue = line.Quantity * product.Price })
+    .GroupBy(row => row.CategoryId)
+    .Select(group =>
+    {
+        string name = group.Key is int id && categoryNames.TryGetValue(id, out var title)
+            ? title : "Uncategorized";
+        return new CategorySalesDto(name, group.Sum(row => row.Quantity),
+            group.Sum(row => row.Revenue));
+    })
+    .OrderByDescending(row => row.Revenue)
+    .ThenBy(row => row.Category, StringComparer.Ordinal)
+    .ToList();
+
+foreach (var row in report)
+    Console.WriteLine($"{row.Category}: {row.Units} units, {row.Revenue}");
+// Tech: 3 units, 380
+// Stationery: 7 units, 36
+~~~
+
+در این گزارش Join ردیف بدون محصول متناظر را کنار می‌گذارد. اگر سفارش با محصول حذف‌شده باید در گزارش بماند، اطلاعات تاریخی لازم را در ردیف سفارش نگه دار یا آن را با اتصال بیرونی و قواعد مشخص گزارش کن. دستهٔ Office هم چون فروش ندارد در گزارش دیده نمی‌شود. تمرین آخر همین رفتار را تغییر می‌دهد.
+
+## تمرین با پاسخ
+<a id="practice"></a>
+
+<details>
+<summary>تمرین پایه · نام کالاهای موجود با قیمت کمتر از ۵۰</summary>
+
+ابتدا پیش‌بینی کن کدام کالاها باقی می‌مانند. دو شرط مستقل داریم و خروجی فقط نام است.
+
+~~~csharp
+var names = products.Where(p => p.Stock > 0 && p.Price < 50m)
+    .OrderBy(p => p.Price)
+    .Select(p => p.Name);
+Console.WriteLine(string.Join(", ", names)); // Pen, Notebook
+~~~
+
+</details>
+
+<details>
+<summary>تمرین میانی · گران‌ترین کالا را به DTO تبدیل کن</summary>
+
+اگر لیست خالی باشد خروجی باید null باشد. MaxBy مدل را انتخاب می‌کند و تبدیل DTO فقط وقتی انجام می‌شود که مدل پیدا شده باشد.
+
+~~~csharp
+var mostExpensive = products.MaxBy(p => p.Price);
+ProductDto? dto = mostExpensive is null
+    ? null
+    : new ProductDto(mostExpensive.Id, mostExpensive.Name, mostExpensive.Price);
+Console.WriteLine(dto?.Title ?? "No data"); // Monitor
+~~~
+
+</details>
+
+<details>
+<summary>تمرین پیشرفته · دسته‌های بدون فروش را هم نشان بده</summary>
+
+تعداد واحد فروخته‌شده را به ازای شناسهٔ دسته در Lookup ذخیره کن. Sum روی گروه خالی صفر می‌دهد، پس Office هم یک ردیف خواهد داشت.
+
+~~~csharp
+var unitsByCategory = orders.Where(o => o.IsPaid)
+    .SelectMany(o => o.Lines)
+    .Join(products, line => line.ProductId, p => p.Id,
+        (line, p) => new { p.CategoryId, line.Quantity })
+    .ToLookup(row => row.CategoryId, row => row.Quantity);
+
+foreach (var category in categories)
+    Console.WriteLine($"{category.Name}: {unitsByCategory[category.Id].Sum()}");
+// Tech: 3
+// Stationery: 7
+// Office: 0
+~~~
+
+</details>
+
+## منابع و انتخاب سریع متد
+<a id="reference"></a>
+
+- اگر می‌خواهی بعضی ردیف‌ها بمانند، Where. اگر می‌خواهی شکل خروجی عوض شود، Select. اگر هر عضو چند خروجی دارد و یک دنباله می‌خواهی، SelectMany.
+- اگر دنبال پاسخ بله یا خیر هستی، Any یا All. برای انتخاب یک عضو، اول مشخص کن انتظار «اولین» داری یا «دقیقاً یکی».
+- برای گروه‌بندی تحلیلی، GroupBy. برای دسترسی چندباره با کلید، ToLookup یا ToDictionary بر اساس تعداد مقدار برای هر کلید.
+- برای ترکیب دو لیست، ابتدا مشخص کن کدام کلیدها باید بمانند. برای مقایسهٔ مجموعه‌ها، Union، Intersect یا Except.
+- [راهنمای عملگرهای LINQ در Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/basic-linq-query-operations)
+- [جدول اجرای فوری، معوق و جریانی در Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/classification-of-standard-query-operators-by-manner-of-execution)
+- [ساخت و ترکیب پرس‌وجو در Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/write-linq-queries)

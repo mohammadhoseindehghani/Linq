@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="آموزش فارسی LINQ در سی‌شارپ با مثال‌های لیست، Delegate، DTO و پروژهٔ گزارش فروش.">
+  <title>آموزش LINQ در سی‌شارپ</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#course">رفتن به درس‌ها</a>
+  <header class="top" id="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true">⌘</span><bdi>LINQ</bdi> استودیو</a>
+      <nav aria-label="منوی اصلی">
+        <a href="#course">درس‌ها</a>
+        <a href="#lab">آزمایشگاه</a>
+        <a href="#practice">تمرین‌ها</a>
+      </nav>
+      <a class="source" href="README.md">راهنمای متنی <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> دورهٔ عملی سی‌شارپ</p>
+        <h1 id="hero-title">از داده‌هایت<br><em>سؤال بپرس.</em></h1>
+        <p class="hero-desc">یادگیری <bdi>LINQ</bdi> از اولین فیلتر روی یک لیست تا ساخت گزارش فروش، با مثال‌های قابل اجرا و تمرین‌های مرحله‌به‌مرحله.</p>
+        <div class="actions">
+          <a class="button primary" href="#first">شروع از درس اول</a>
+          <a class="button secondary" href="#lab">آزمایشگاه تعاملی</a>
+        </div>
+        <div class="hero-meta"><span><b>20</b> بخش آموزشی</span><span>از مبتدی تا پیشرفته</span><span><bdi>C# / .NET 8+</bdi></span></div>
+      </div>
+      <figure class="pipeline">
+        <figcaption><span><i></i> مسیر داده‌ها در یک پرس‌وجو</span><bdi>LINQ TO OBJECTS</bdi></figcaption>
+        <div class="pipeline-flow" dir="ltr" aria-label="اعداد ورودی ۳، ۸، ۱۱، ۱۲، ۱۵. فیلتر اعداد زوج ۸ و ۱۲، سپس ضرب در دو. خروجی ۱۶ و ۲۴.">
+          <div class="terminal-title">scores <span>List&lt;int&gt;</span></div>
+          <div class="chips"><span>03</span><span class="keep">08</span><span>11</span><span class="keep">12</span><span>15</span></div>
+          <div class="operator"><strong>Where</strong><code>n =&gt; n % 2 == 0</code></div>
+          <div class="chips compact"><span class="keep">08</span><span class="keep">12</span></div>
+          <div class="operator"><strong>Select</strong><code>n =&gt; n * 2</code></div>
+          <div class="chips compact"><span class="result">16</span><span class="result">24</span></div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="wrap roadmap" aria-label="مسیر پیشنهادی یادگیری">
+      <a href="#first"><span class="road-icon" aria-hidden="true">◇</span><strong>پایه‌ها</strong><small>لیست، لامبدا و اولین فیلتر</small></a>
+      <a href="#projection"><span class="road-icon" aria-hidden="true">≋</span><strong>کار با مدل‌ها</strong><small>خروجی مدل، <bdi>DTO</bdi> و <bdi>Delegate</bdi></small></a>
+      <a href="#joins"><span class="road-icon" aria-hidden="true">⊞</span><strong>داده‌های مرتبط</strong><small>لیست‌های تودرتو، گروه‌بندی و اتصال</small></a>
+      <a href="#project"><span class="road-icon" aria-hidden="true">▤</span><strong>پروژهٔ فروشگاه</strong><small>گزارش فروش به تفکیک دسته</small></a>
+    </section>
+
+    <section class="wrap lab" id="lab" aria-labelledby="lab-title">
+      <div class="lab-intro">
+        <p class="eyebrow"><span></span> مثال تعاملی</p>
+        <h2 id="lab-title">نتیجهٔ پرس‌وجو را ببین</h2>
+        <p>حداقل قیمت و ترتیب را تغییر بده و ببین هر شرط کدام محصولات فروشگاه را در خروجی نگه می‌دارد.</p>
+        <p class="note">مرورگر این مثال را شبیه‌سازی می‌کند. برای اجرای کد واقعی سی‌شارپ، <a href="#setup">راهنمای اجرا</a> را ببین.</p>
+      </div>
+      <div class="lab-panel">
+        <div class="lab-controls">
+          <label>حداقل قیمت <output id="price-value" for="price">۲۵</output>
+            <input type="range" id="price" min="0" max="250" value="25" step="5">
+          </label>
+          <label>ترتیب قیمت
+            <select id="sort"><option value="asc">کم به زیاد</option><option value="desc">زیاد به کم</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="stock" checked> فقط کالاهای موجود</label>
+        </div>
+        <pre id="lab-code" dir="ltr" tabindex="0"></pre>
+        <p id="match-count" role="status"></p>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">محصول</th><th scope="col">قیمت</th><th scope="col">موجودی</th></tr></thead>
+          <tbody id="lab-results"></tbody>
+        </table></div>
+        <noscript><p>برای کار با آزمایشگاه، جاوااسکریپت را فعال کن.</p></noscript>
+      </div>
+    </section>
+
+    <section class="wrap course" id="course" aria-labelledby="course-title">
+      <div class="course-head"><p class="eyebrow"><span></span> مسیر مطالعه</p><h2 id="course-title">درس‌های LINQ</h2></div>
+      <div class="course-grid">
+        <aside class="sidebar">
+          <label for="search">جست‌وجو در درس‌ها</label>
+          <input id="search" type="search" placeholder="مثلاً DTO یا گروه‌بندی">
+          <p id="search-count" role="status" hidden></p>
+          <nav aria-label="فهرست درس‌ها"><p class="nav-group">شروع</p>
+<a href="#setup">آماده‌سازی و اجرای مثال‌ها</a>
+<a href="#first">اولین پرس‌وجو: از <bdi dir="ltr">foreach</bdi> تا <bdi dir="ltr">Where</bdi></a>
+<a href="#models">مدل‌های فروشگاه</a>
+<p class="nav-group">کار با لیست‌ها</p>
+<a href="#filter">فیلتر کردن و ساخت زنجیره</a>
+<a href="#projection">خروجی مدل، نوع ناشناس، <bdi dir="ltr">Tuple</bdi> و <bdi dir="ltr">DTO</bdi></a>
+<a href="#delegates"><bdi dir="ltr">Delegate</bdi>: شرط و تبدیل قابل استفادهٔ مجدد</a>
+<a href="#syntax"><bdi dir="ltr">Method</bdi> <bdi dir="ltr">Syntax</bdi> و <bdi dir="ltr">Query</bdi> <bdi dir="ltr">Syntax</bdi></a>
+<a href="#order">مرتب‌سازی و صفحه‌بندی</a>
+<a href="#elements">جست‌وجو، عضویت و انتخاب یک عضو</a>
+<a href="#aggregate">تجمیع: شمارش، مجموع، میانگین و <bdi dir="ltr">Aggregate</bdi></a>
+<a href="#flatten">لیست‌های تودرتو و <bdi dir="ltr">SelectMany</bdi></a>
+<p class="nav-group">داده و گزارش</p>
+<a href="#group">گروه‌بندی و جست‌وجو با کلید</a>
+<a href="#joins">اتصال داخلی، گروهی و بیرونی</a>
+<a href="#sets">مجموعه‌ها، برابری و ترکیب دنباله‌ها</a>
+<a href="#compose">ساخت، بسته‌بندی و جفت‌کردن داده‌ها</a>
+<a href="#execution">زمان اجرا، تغییر منبع و هزینهٔ پیمایش</a>
+<a href="#queryable">از <bdi dir="ltr">IEnumerable</bdi> تا <bdi dir="ltr">IQueryable</bdi></a>
+<a href="#project">پروژهٔ نهایی: گزارش فروش به تفکیک دسته</a>
+<p class="nav-group">تمرین و مرور</p>
+<a href="#practice">تمرین با پاسخ</a>
+<a href="#reference">منابع و انتخاب سریع متد</a></nav>
+        </aside>
+        <div id="lessons">
+          <p id="no-results" hidden>درسی با این عبارت پیدا نشد. عبارت کوتاه‌تری را امتحان کن.</p>
+          <article class="lesson" id="setup" data-title="آماده‌سازی و اجرای مثال‌ها"><h2>آماده‌سازی و اجرای مثال‌ها</h2><p>برای مطالعه، فایل <bdi dir="ltr">index</bdi>.<bdi dir="ltr">html</bdi> را در مرورگر باز کن. برای اجرای نمونه‌های <bdi dir="ltr">C</bdi>#، یک <bdi dir="ltr">SDK</bdi> نسخهٔ ‎.<bdi dir="ltr">NET</bdi> 8 یا جدیدتر داشته باش. دستور زیر همهٔ نمونه‌های قابل اجرا را از همین راهنما استخراج می‌کند و در یک پروژهٔ موقت اجرا می‌کند. برای آن <bdi dir="ltr">Python</bdi> 3 هم لازم است.</p>
+<div class="snippet"><div class="snippet-bar"><span>Terminal</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>python build.py --run</code></pre></div>
+<p>برای اجرای دستی، یک پروژه با <bdi dir="ltr">dotnet</bdi> <bdi dir="ltr">new</bdi> <bdi dir="ltr">console</bdi> بساز. مثال درس اول مستقل است. برای درس‌هایی که از <bdi dir="ltr">products</bdi>، <bdi dir="ltr">categories</bdi> یا <bdi dir="ltr">orders</bdi> استفاده می‌کنند، اول داده‌های درس «مدل‌های فروشگاه» را در <bdi dir="ltr">Program</bdi>.<bdi dir="ltr">cs</bdi> بگذار. تعریف <bdi dir="ltr">record</bdi>ها باید بعد از تمام دستورهای سطح بالای فایل باشد. پروژهٔ کنسول معمولاً <bdi dir="ltr">System</bdi>.<bdi dir="ltr">Linq</bdi> را خودکار وارد می‌کند. اگر غیرفعال است، <bdi dir="ltr">using</bdi> <bdi dir="ltr">System</bdi>.<bdi dir="ltr">Linq</bdi>; را بالای فایل اضافه کن.</p></article>
+<article class="lesson" id="first" data-title="اولین پرس‌وجو: از foreach تا Where"><h2>اولین پرس‌وجو: از <bdi dir="ltr">foreach</bdi> تا <bdi dir="ltr">Where</bdi></h2><p><bdi dir="ltr">LINQ</bdi> مخفف <bdi dir="ltr">Language</bdi> <bdi dir="ltr">Integrated</bdi> <bdi dir="ltr">Query</bdi> است. روی لیست‌های داخل حافظه از <bdi dir="ltr">LINQ</bdi> <bdi dir="ltr">to</bdi> <bdi dir="ltr">Objects</bdi> استفاده می‌کنیم. فرض کن از پنج امتیاز، فقط امتیازهای زوج را می‌خواهی. در هر دو بخش، خروجی ۸ و ۱۲ است و لیست <bdi dir="ltr">scores</bdi> همان پنج عضو اولیه را دارد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var scores = new List&lt;int&gt; { 3, 8, 11, 12, 15 };
+
+var manual = new List&lt;int&gt;();
+foreach (int score in scores)
+{
+    if (score % 2 == 0)
+        manual.Add(score);
+}
+
+IEnumerable&lt;int&gt; query = scores.Where(score =&gt; score % 2 == 0);
+List&lt;int&gt; result = query.ToList();
+Console.WriteLine(string.Join(&quot;, &quot;, manual)); // 8, 12
+Console.WriteLine(string.Join(&quot;, &quot;, result)); // 8, 12</code></pre></div>
+<p>در <bdi dir="ltr">score</bdi> =&gt; <bdi dir="ltr">score</bdi> % 2 == 0، سمت چپ ورودی یک‌بار اجرای تابع است. سمت راست یک <bdi dir="ltr">bool</bdi> می‌سازد. <bdi dir="ltr">Where</bdi> برای هر عضو این سؤال را می‌پرسد و عضوهایی را عبور می‌دهد که پاسخشان <bdi dir="ltr">true</bdi> است. <bdi dir="ltr">IEnumerable&lt;int&gt;</bdi> یعنی دنباله‌ای از <bdi dir="ltr">int</bdi> که می‌شود با <bdi dir="ltr">foreach</bdi> پیمایشش کرد. <bdi dir="ltr">ToList</bdi> آن دنباله را همان لحظه می‌خواند و نتیجه را در یک لیست تازه می‌گذارد.</p></article>
+<article class="lesson" id="models" data-title="مدل‌های فروشگاه"><h2>مدل‌های فروشگاه</h2><p>هر محصول یک شناسه، دسته، نام، قیمت واحد و تعداد موجود دارد. سفارش شامل چند ردیف است و هر ردیف با <bdi dir="ltr">ProductId</bdi> به محصول وصل می‌شود. دستهٔ <bdi dir="ltr">Office</bdi> هیچ محصولی ندارد و عمداً برای تمرین اتصال بیرونی در داده‌ها آمده است. <bdi dir="ltr">decimal</bdi> و پسوند <bdi dir="ltr">m</bdi> را برای قیمت‌ها به کار می‌بریم.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var products = new List&lt;Product&gt;
+{
+    new(1, 10, &quot;Keyboard&quot;, 80m, 4),
+    new(2, 10, &quot;Mouse&quot;, 25m, 0),
+    new(3, 10, &quot;Monitor&quot;, 220m, 2),
+    new(4, 20, &quot;Notebook&quot;, 8m, 9),
+    new(5, 20, &quot;Pen&quot;, 3m, 12),
+    new(6, null, &quot;Gift Card&quot;, 50m, 5)
+};
+var categories = new List&lt;Category&gt;
+{
+    new(10, &quot;Tech&quot;), new(20, &quot;Stationery&quot;), new(30, &quot;Office&quot;)
+};
+var orders = new List&lt;Order&gt;
+{
+    new(101, true, new List&lt;OrderLine&gt; { new(1, 2), new(4, 3) }),
+    new(102, true, new List&lt;OrderLine&gt; { new(3, 1), new(5, 4) }),
+    new(103, false, new List&lt;OrderLine&gt; { new(2, 1) })
+};</code></pre></div>
+<p>این نوع‌ها را پایین <bdi dir="ltr">Program</bdi>.<bdi dir="ltr">cs</bdi> تعریف کن. <bdi dir="ltr">record</bdi> نوعی با برابری مقداری است و برای مدل‌های سادهٔ مثال مناسب است. علامت ? در <bdi dir="ltr">int</bdi>? اجازه می‌دهد محصولی مثل <bdi dir="ltr">Gift</bdi> <bdi dir="ltr">Card</bdi> دسته نداشته باشد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>record Product(int Id, int? CategoryId, string Name, decimal Price, int Stock);
+record Category(int Id, string Name);
+record Order(int Id, bool IsPaid, List&lt;OrderLine&gt; Lines);
+record OrderLine(int ProductId, int Quantity);
+record ProductDto(int Id, string Title, decimal UnitPrice);
+record CategorySalesDto(string Category, int Units, decimal Revenue);</code></pre></div>
+</article>
+<article class="lesson" id="filter" data-title="فیلتر کردن و ساخت زنجیره"><h2>فیلتر کردن و ساخت زنجیره</h2><p><bdi dir="ltr">Where</bdi> شکل عضو را حفظ می‌کند. در مثال دوم، خروجی اولین <bdi dir="ltr">Where</bdi> به دومین <bdi dir="ltr">Where</bdi> می‌رسد و شروط عملاً با &amp;&amp; ترکیب می‌شوند. <bdi dir="ltr">Select</bdi> شکل عضو را تغییر می‌دهد. اینجا از <bdi dir="ltr">Product</bdi> فقط نامش باقی می‌ماند. هر مرحله را با نگاه به نوع ورودی و خروجی بخوان.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var available = products.Where(p =&gt; p.Stock &gt; 0);
+var names = available
+    .Where(p =&gt; p.Price &gt;= 10m &amp;&amp; p.Price &lt;= 100m)
+    .Select(p =&gt; p.Name)
+    .ToList();
+
+Console.WriteLine(string.Join(&quot;, &quot;, names)); // Keyboard, Gift Card</code></pre></div>
+<p>وقتی جایگاه عضو لازم است، <bdi dir="ltr">overload</bdi> اندیس‌دار از صفر شروع می‌کند. اندیس به دنباله‌ای تعلق دارد که همان مرحله دریافت می‌کند. پس <bdi dir="ltr">Where</bdi>((<bdi dir="ltr">p</bdi>, <bdi dir="ltr">index</bdi>) =&gt; ...) بعد از یک فیلتر، اندیس دنبالهٔ فیلترشده را می‌بیند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var alternating = products.Where((p, index) =&gt; index % 2 == 0);
+Console.WriteLine(string.Join(&quot;, &quot;, alternating.Select(p =&gt; p.Name)));
+// Keyboard, Monitor, Pen
+
+var mixed = new object?[] { 12, &quot;pen&quot;, null, &quot;book&quot; };
+Console.WriteLine(string.Join(&quot;, &quot;, mixed.OfType&lt;string&gt;())); // pen, book</code></pre></div>
+<p><bdi dir="ltr">OfType</bdi> فقط اعضای سازگار با نوع خواسته‌شده را عبور می‌دهد. <bdi dir="ltr">Cast&lt;string&gt;()</bdi> تلاش می‌کند همهٔ اعضا را به <bdi dir="ltr">string</bdi> تبدیل نوع دهد و در زمان پیمایش برای عدد ۱۲ خطا می‌دهد. <bdi dir="ltr">Cast</bdi> متن «۱۲» را به عدد تبدیل نمی‌کند.</p></article>
+<article class="lesson" id="projection" data-title="خروجی مدل، نوع ناشناس، Tuple و DTO"><h2>خروجی مدل، نوع ناشناس، <bdi dir="ltr">Tuple</bdi> و <bdi dir="ltr">DTO</bdi></h2><p>یک سؤال مشترک را چهار جور پاسخ بده: «کالاهای موجود چه هستند؟». خروجی مدل تمام ویژگی‌های <bdi dir="ltr">Product</bdi> را در اختیار کد داخلی می‌گذارد. نوع ناشناس با <bdi dir="ltr">new</bdi> { ... } برای خروجی محلی کوتاه است. <bdi dir="ltr">Tuple</bdi> چند مقدار را سبک و سریع کنار هم نگه می‌دارد. <bdi dir="ltr">DTO</bdi> یک نوع نام‌دار با فیلدهای مشخص برای مرزهایی مثل خروجی یک متد یا پاسخ <bdi dir="ltr">API</bdi> است.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var inStock = products.Where(p =&gt; p.Stock &gt; 0);
+
+List&lt;Product&gt; fullModels = inStock.ToList();
+var localRows = inStock.Select(p =&gt; new { p.Id, Title = p.Name }).ToList();
+var pairs = inStock.Select(p =&gt; (Title: p.Name, p.Stock)).ToList();
+List&lt;ProductDto&gt; dtoRows = inStock
+    .Select(p =&gt; new ProductDto(p.Id, p.Name, p.Price))
+    .ToList();
+
+Console.WriteLine(fullModels[0].Stock);    // 4
+Console.WriteLine(localRows[0].Title);    // Keyboard
+Console.WriteLine(pairs[0].Stock);        // 4
+Console.WriteLine(dtoRows[0].UnitPrice);  // 80</code></pre></div>
+<p><bdi dir="ltr">DTO</bdi> را با توجه به نیاز مصرف‌کننده تعریف کن. اینجا <bdi dir="ltr">UnitPrice</bdi> مفید است و <bdi dir="ltr">Stock</bdi> در قرارداد خروجی جایی ندارد. <bdi dir="ltr">ToList</bdi> ظرف خروجی را تازه می‌سازد. در خروجی مدل، عناصر همچنان به همان اشیای منبع اشاره می‌کنند و ساخت لیست معادل کپی عمیق نیست.</p></article>
+<article class="lesson" id="delegates" data-title="Delegate: شرط و تبدیل قابل استفادهٔ مجدد"><h2><bdi dir="ltr">Delegate</bdi>: شرط و تبدیل قابل استفادهٔ مجدد</h2><p><bdi dir="ltr">Delegate</bdi> نوع یک تابع را توصیف می‌کند. <bdi dir="ltr">Func&lt;Product, bool&gt;</bdi> یعنی تابعی با یک ورودی <bdi dir="ltr">Product</bdi> و یک خروجی <bdi dir="ltr">bool</bdi>. <bdi dir="ltr">Where</bdi> همین امضا را برای شرط ساده می‌گیرد. هر چهار شکل زیر شرط یکسانی را بیان می‌کنند. در حالت <bdi dir="ltr">method</bdi> <bdi dir="ltr">group</bdi> نام متد <bdi dir="ltr">IsInStock</bdi> را بدون پرانتز می‌دهیم تا <bdi dir="ltr">Where</bdi> خودش آن را برای هر محصول صدا بزند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>static bool IsInStock(Product p) =&gt; p.Stock &gt; 0;
+
+Func&lt;Product, bool&gt; lambda = p =&gt; p.Stock &gt; 0;
+Func&lt;Product, bool&gt; method = IsInStock;
+Func&lt;Product, bool&gt; anonymous = delegate (Product p) { return p.Stock &gt; 0; };
+Predicate&lt;Product&gt; listRule = IsInStock;
+
+Console.WriteLine(products.Count(lambda));                    // 5
+Console.WriteLine(products.Count(method));                    // 5
+Console.WriteLine(products.Count(anonymous));                 // 5
+Console.WriteLine(products.FindAll(listRule).Count);           // 5
+Console.WriteLine(products.Count(p =&gt; listRule(p)));           // 5</code></pre></div>
+<p><bdi dir="ltr">Predicate&lt;Product&gt;</bdi> هم <bdi dir="ltr">bool</bdi> برمی‌گرداند اما نوع <bdi dir="ltr">Delegate</bdi> آن مستقل است. <bdi dir="ltr">List&lt;T&gt;</bdi>.<bdi dir="ltr">FindAll</bdi> آن را مستقیم می‌گیرد و همان لحظه لیست می‌سازد. برای استفاده از آن در <bdi dir="ltr">Where</bdi>، آن را داخل لامبدا صدا بزن. <bdi dir="ltr">Action&lt;T&gt;</bdi> خروجی ندارد و برای کاری مثل چاپ است. <bdi dir="ltr">Select</bdi> به <bdi dir="ltr">Func</bdi> نیاز دارد، چون باید مقداری برای عضو خروجی دریافت کند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>static Func&lt;Product, bool&gt; Rule(decimal minPrice, bool onlyInStock)
+    =&gt; product =&gt; product.Price &gt;= minPrice &amp;&amp; (!onlyInStock || product.Stock &gt; 0);
+
+Func&lt;Product, ProductDto&gt; map = p =&gt; new ProductDto(p.Id, p.Name, p.Price);
+Action&lt;ProductDto&gt; print = dto =&gt; Console.WriteLine(dto.Title);
+var selected = products.Where(Rule(50m, true)).Select(map);
+foreach (var dto in selected)
+    print(dto); // Keyboard, Monitor, Gift Card (one per line)</code></pre></div>
+<p>تابع <bdi dir="ltr">Rule</bdi> از پارامترهایش در لامبدا استفاده می‌کند. به این رفتار <bdi dir="ltr">closure</bdi> می‌گویند. اگر لامبدا متغیر قابل تغییری در محیط بیرون را بگیرد، مقدار آن متغیر هنگام پیمایش خوانده می‌شود. برای تثبیت یک شرط قابل تغییر، مقدار را جداگانه در متغیری که دیگر تغییر نمی‌دهی ذخیره کن.</p></article>
+<article class="lesson" id="syntax" data-title="Method Syntax و Query Syntax"><h2><bdi dir="ltr">Method</bdi> <bdi dir="ltr">Syntax</bdi> و <bdi dir="ltr">Query</bdi> <bdi dir="ltr">Syntax</bdi></h2><p>دو شکل زیر یک نتیجه دارند. در <bdi dir="ltr">Query</bdi> <bdi dir="ltr">Syntax</bdi> نامی مثل <bdi dir="ltr">p</bdi> به هر عضو داده می‌شود و بعد شرط، ترتیب و خروجی خوانده می‌شوند. کامپایلر آن را به فراخوانی متدها تبدیل می‌کند. می‌توانی نتیجهٔ <bdi dir="ltr">Query</bdi> <bdi dir="ltr">Syntax</bdi> را هم با <bdi dir="ltr">ToList</bdi>، <bdi dir="ltr">Any</bdi> یا <bdi dir="ltr">Take</bdi> ادامه بدهی.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var methods = products.Where(p =&gt; p.Stock &gt; 0)
+    .OrderBy(p =&gt; p.Price)
+    .Select(p =&gt; p.Name);
+
+var query = from p in products
+            where p.Stock &gt; 0
+            orderby p.Price
+            select p.Name;
+
+Console.WriteLine(methods.SequenceEqual(query)); // True
+Console.WriteLine(string.Join(&quot;, &quot;, query.Take(3))); // Pen, Notebook, Gift Card</code></pre></div>
+</article>
+<article class="lesson" id="order" data-title="مرتب‌سازی و صفحه‌بندی"><h2>مرتب‌سازی و صفحه‌بندی</h2><p><bdi dir="ltr">OrderBy</bdi> کلید اصلی را تعیین می‌کند و <bdi dir="ltr">ThenBy</bdi> فقط در صورت برابر بودن کلید قبلی تصمیم می‌گیرد. استفاده از <bdi dir="ltr">OrderBy</bdi> دوم یک مرتب‌سازی اصلی تازه می‌سازد. برای صفحه‌بندی ابتدا ترتیب قطعی بساز، مثلاً با <bdi dir="ltr">Id</bdi> یکتا در انتها. <bdi dir="ltr">Skip</bdi> تعداد عضوهای ردشده را می‌گیرد و <bdi dir="ltr">Take</bdi> اندازهٔ صفحه را تعیین می‌کند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>int page = 2;
+int pageSize = 2;
+var pageRows = products
+    .OrderByDescending(p =&gt; p.Stock &gt; 0)
+    .ThenBy(p =&gt; p.Price)
+    .ThenBy(p =&gt; p.Id)
+    .Skip((page - 1) * pageSize)
+    .Take(pageSize)
+    .Select(p =&gt; p.Name);
+
+Console.WriteLine(string.Join(&quot;, &quot;, pageRows)); // Gift Card, Keyboard</code></pre></div>
+<p>برای ورودی واقعی، <bdi dir="ltr">page</bdi> و <bdi dir="ltr">pageSize</bdi> را پیش از محاسبه اعتبارسنجی کن. <bdi dir="ltr">TakeWhile</bdi> و <bdi dir="ltr">SkipWhile</bdi> به شرط روی ابتدای دنباله وابسته‌اند. نمونهٔ بعدی در ۲ متوقف می‌شود و ۹ را هم بررسی نمی‌کند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var values = new[] { 5, 6, 2, 9 };
+Console.WriteLine(string.Join(&quot;, &quot;, values.TakeWhile(n =&gt; n &gt;= 5))); // 5, 6
+Console.WriteLine(string.Join(&quot;, &quot;, values.SkipWhile(n =&gt; n &gt;= 5))); // 2, 9</code></pre></div>
+</article>
+<article class="lesson" id="elements" data-title="جست‌وجو، عضویت و انتخاب یک عضو"><h2>جست‌وجو، عضویت و انتخاب یک عضو</h2><p><bdi dir="ltr">Any</bdi> می‌پرسد آیا دست‌کم یک تطابق وجود دارد. <bdi dir="ltr">All</bdi> می‌پرسد آیا مورد نقض وجود ندارد، پس برای فهرست خالی <bdi dir="ltr">true</bdi> است. <bdi dir="ltr">Contains</bdi> وقتی مفید است که دنبال یک مقدار مشخص هستی. <bdi dir="ltr">FirstOrDefault</bdi> در نبود تطابق مقدار پیش‌فرض می‌دهد. <bdi dir="ltr">SingleOrDefault</bdi> علاوه بر پوشش نبودن، در صورت بیش از یک تطابق خطا می‌دهد و برای بیان انتظار یکتایی مناسب است.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>Console.WriteLine(products.Any(p =&gt; p.Stock == 0));       // True
+Console.WriteLine(products.All(p =&gt; p.Price &gt; 0));        // True
+Console.WriteLine(new[] { 10, 20 }.Contains(30));          // False
+Console.WriteLine(Array.Empty&lt;int&gt;().All(n =&gt; n &gt; 0));   // True
+
+var missing = products.FirstOrDefault(p =&gt; p.Id == 999);
+Console.WriteLine(missing?.Name ?? &quot;Unknown&quot;);           // Unknown
+Console.WriteLine(products.Single(p =&gt; p.Id == 3).Name); // Monitor
+Console.WriteLine(products.Last().Name);                 // Gift Card
+Console.WriteLine(products.ElementAt(1).Name);            // Mouse</code></pre></div>
+<p><bdi dir="ltr">First</bdi> و <bdi dir="ltr">Last</bdi> در ورودی خالی و <bdi dir="ltr">Single</bdi> در صفر یا بیش از یک تطابق خطا می‌دهند. <bdi dir="ltr">ElementAt</bdi> در اندیس نامعتبر خطا می‌دهد و <bdi dir="ltr">ElementAtOrDefault</bdi> مقدار پیش‌فرض می‌دهد. صفر برای <bdi dir="ltr">int</bdi> ممکن است دادهٔ واقعی باشد. برای تشخیص نبود مقدار، خروجی را به <bdi dir="ltr">int</bdi>? تبدیل کن یا پیش‌فرض مشخصی را صریح بفرست.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>int? even = new[] { 1, 3 }.Where(n =&gt; n % 2 == 0)
+    .Select(n =&gt; (int?)n).FirstOrDefault();
+Console.WriteLine(even?.ToString() ?? &quot;No match&quot;); // No match</code></pre></div>
+</article>
+<article class="lesson" id="aggregate" data-title="تجمیع: شمارش، مجموع، میانگین و Aggregate"><h2>تجمیع: شمارش، مجموع، میانگین و <bdi dir="ltr">Aggregate</bdi></h2><p><bdi dir="ltr">Count</bdi> تعداد اعضا را می‌دهد. <bdi dir="ltr">Sum</bdi>(<bdi dir="ltr">p</bdi> =&gt; <bdi dir="ltr">p</bdi>.<bdi dir="ltr">Stock</bdi>) واحدهای موجود را جمع می‌کند و <bdi dir="ltr">Sum</bdi>(<bdi dir="ltr">p</bdi> =&gt; <bdi dir="ltr">p</bdi>.<bdi dir="ltr">Price</bdi> * <bdi dir="ltr">p</bdi>.<bdi dir="ltr">Stock</bdi>) ارزش موجودی را حساب می‌کند. <bdi dir="ltr">Min</bdi> و <bdi dir="ltr">Max</bdi> مقدار را می‌دهند و <bdi dir="ltr">MinBy</bdi> و <bdi dir="ltr">MaxBy</bdi> خود عضو را بر اساس کلید برمی‌گردانند. <bdi dir="ltr">Aggregate</bdi> زمانی مفید است که یک مقدار اولیه و قانون به‌روزرسانی سفارشی داری.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>Console.WriteLine(products.Count(p =&gt; p.Stock &gt; 0));        // 5
+Console.WriteLine(products.Sum(p =&gt; p.Stock));              // 32
+Console.WriteLine(products.Sum(p =&gt; p.Price * p.Stock));    // 1118
+Console.WriteLine(products.MaxBy(p =&gt; p.Price)?.Name);       // Monitor
+Console.WriteLine(new[] { 3, 6, 9 }.Average());             // 6
+Console.WriteLine(new[] { 2, 3, 4 }.Aggregate(1, (total, n) =&gt; total * n)); // 24</code></pre></div>
+<p><bdi dir="ltr">Average</bdi> روی دنبالهٔ خالی از عددهای غیر<bdi dir="ltr">nullable</bdi> خطا می‌دهد. با انتخاب <bdi dir="ltr">decimal</bdi>?، ورودی خالی یا تماماً <bdi dir="ltr">null</bdi> میانگین <bdi dir="ltr">null</bdi> می‌دهد. <bdi dir="ltr">Sum</bdi> روی دنبالهٔ عددی خالی صفر می‌دهد. <bdi dir="ltr">Aggregate</bdi> بدون مقدار اولیه برای دنبالهٔ خالی خطا می‌دهد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>decimal? average = products.Where(p =&gt; p.Stock &gt; 100)
+    .Average(p =&gt; (decimal?)p.Price);
+Console.WriteLine(average?.ToString() ?? &quot;No data&quot;); // No data</code></pre></div>
+</article>
+<article class="lesson" id="flatten" data-title="لیست‌های تودرتو و SelectMany"><h2>لیست‌های تودرتو و <bdi dir="ltr">SelectMany</bdi></h2><p><bdi dir="ltr">Select</bdi> برای هر سفارش یک <bdi dir="ltr">List&lt;OrderLine&gt;</bdi> می‌دهد. <bdi dir="ltr">SelectMany</bdi> همهٔ ردیف‌های سفارش‌ها را در یک دنبالهٔ <bdi dir="ltr">OrderLine</bdi> قرار می‌دهد. با <bdi dir="ltr">overload</bdi> دوم می‌توانی هنگام مسطح‌سازی، شناسهٔ سفارش والد را هم نگه داری.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var paid = orders.Where(o =&gt; o.IsPaid);
+IEnumerable&lt;List&lt;OrderLine&gt;&gt; nested = paid.Select(o =&gt; o.Lines);
+IEnumerable&lt;OrderLine&gt; flat = paid.SelectMany(o =&gt; o.Lines);
+var withOrder = paid.SelectMany(o =&gt; o.Lines,
+    (order, line) =&gt; new { OrderId = order.Id, line.ProductId, line.Quantity });
+
+Console.WriteLine(nested.Count()); // 2 paid orders
+Console.WriteLine(flat.Sum(line =&gt; line.Quantity)); // 10 units
+Console.WriteLine(string.Join(&quot;, &quot;, withOrder.Select(row =&gt; row.OrderId)));
+// 101, 101, 102, 102</code></pre></div>
+</article>
+<article class="lesson" id="group" data-title="گروه‌بندی و جست‌وجو با کلید"><h2>گروه‌بندی و جست‌وجو با کلید</h2><p>نتیجهٔ <bdi dir="ltr">GroupBy</bdi> دنباله‌ای از گروه‌هاست. هر گروه یک <bdi dir="ltr">Key</bdi> دارد و خودش قابل پیمایش است. در مثال اول کلید <bdi dir="ltr">nullable</bdi> است، پس کالاهای بدون دسته هم گروه خودشان را دارند. <bdi dir="ltr">ToLookup</bdi> داده را همان لحظه در ساختاری با چند عضو به‌ازای هر کلید آماده می‌کند. <bdi dir="ltr">ToDictionary</bdi> هر کلید را به یک مقدار وصل می‌کند و کلید تکراری خطا می‌دهد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var summary = products.GroupBy(p =&gt; p.CategoryId)
+    .Select(g =&gt; new { Category = g.Key, Products = g.Count(), Stock = g.Sum(p =&gt; p.Stock) });
+
+foreach (var row in summary)
+    Console.WriteLine($&quot;{row.Category?.ToString() ?? &quot;None&quot;}: {row.Products}, {row.Stock}&quot;);
+// 10: 3, 6
+// 20: 2, 21
+// None: 1, 5
+
+var categoryLookup = products.ToLookup(p =&gt; p.CategoryId);
+Console.WriteLine(categoryLookup[30].Count()); // 0
+
+var byId = products.ToDictionary(p =&gt; p.Id);
+Console.WriteLine(byId.TryGetValue(3, out var match) ? match.Name : &quot;Unknown&quot;); // Monitor</code></pre></div>
+</article>
+<article class="lesson" id="joins" data-title="اتصال داخلی، گروهی و بیرونی"><h2>اتصال داخلی، گروهی و بیرونی</h2><p><bdi dir="ltr">Join</bdi> برای هر جفت با کلید برابر یک نتیجه می‌دهد. اینجا پنج محصول دسته پیدا می‌کنند. <bdi dir="ltr">GroupJoin</bdi> برای هر عضو سمت بیرونی یک گروه از تطابق‌های سمت داخلی می‌دهد. با <bdi dir="ltr">DefaultIfEmpty</bdi> و مسطح کردن گروه، دستهٔ بدون کالا هم در خروجی می‌ماند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var inner = products.Join(categories,
+    p =&gt; p.CategoryId, c =&gt; (int?)c.Id,
+    (p, c) =&gt; new { Product = p.Name, Category = c.Name });
+
+var counts = categories.GroupJoin(products,
+    c =&gt; (int?)c.Id, p =&gt; p.CategoryId,
+    (c, group) =&gt; new { c.Name, Count = group.Count() });
+
+var left = from c in categories
+           join p in products on (int?)c.Id equals p.CategoryId into items
+           from p in items.DefaultIfEmpty()
+           select new { Category = c.Name, Product = p?.Name ?? &quot;No product&quot; };
+
+Console.WriteLine(inner.Count()); // 5
+Console.WriteLine(string.Join(&quot;, &quot;, counts.Select(row =&gt; $&quot;{row.Name}={row.Count}&quot;)));
+// Tech=3, Stationery=2, Office=0
+Console.WriteLine(left.Last()); // { Category = Office, Product = No product }</code></pre></div>
+<p>سمت چپ اتصال تعیین می‌کند کدام رکورد حتی وقتی تطابق ندارد بماند. برای حفظ <bdi dir="ltr">Gift</bdi> <bdi dir="ltr">Card</bdi>، باید محصولات را در سمت چپ قرار دهی. اگر کلیدی در هر دو سمت تکرار شود، <bdi dir="ltr">Join</bdi> همهٔ جفت‌های متناظر را تولید می‌کند. برای کلید مرکب در <bdi dir="ltr">Query</bdi> <bdi dir="ltr">Syntax</bdi>، می‌توانی دو نوع ناشناس با نام، ترتیب و نوع ویژگی‌های یکسان بسازی.</p></article>
+<article class="lesson" id="sets" data-title="مجموعه‌ها، برابری و ترکیب دنباله‌ها"><h2>مجموعه‌ها، برابری و ترکیب دنباله‌ها</h2><p><bdi dir="ltr">Concat</bdi> هر دو دنباله را پشت سر هم می‌گذارد و تکرارها باقی می‌مانند. <bdi dir="ltr">Union</bdi> اجتماع، <bdi dir="ltr">Intersect</bdi> اشتراک و <bdi dir="ltr">Except</bdi> اختلاف از سمت چپ را به شکل متمایز می‌دهند. <bdi dir="ltr">SequenceEqual</bdi> هم تعداد و هم ترتیب عناصر را مقایسه می‌کند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var a = new[] { 1, 2, 2, 3 };
+var b = new[] { 2, 4 };
+Console.WriteLine(string.Join(&quot;, &quot;, a.Concat(b)));    // 1, 2, 2, 3, 2, 4
+Console.WriteLine(string.Join(&quot;, &quot;, a.Union(b)));     // 1, 2, 3, 4
+Console.WriteLine(string.Join(&quot;, &quot;, a.Intersect(b))); // 2
+Console.WriteLine(string.Join(&quot;, &quot;, a.Except(b)));    // 1, 3
+Console.WriteLine(new[] { 1, 2 }.SequenceEqual(new[] { 2, 1 })); // False
+
+var labels = new[] { &quot;Tech&quot;, &quot;TECH&quot;, &quot;Office&quot; };
+Console.WriteLine(string.Join(&quot;, &quot;, labels.Distinct(StringComparer.OrdinalIgnoreCase)));
+// Tech, Office
+
+var duplicateRows = products.Concat(products.Take(2));
+Console.WriteLine(duplicateRows.DistinctBy(p =&gt; p.Id).Count()); // 6</code></pre></div>
+<p>برای حذف تکرار با یک کلید تجاری، مثل شناسهٔ محصول، <bdi dir="ltr">DistinctBy</bdi> خواناست. وقتی مقایسهٔ کل شیء مهم است، برابری پیش‌فرض نوع را بشناس. <bdi dir="ltr">record</bdi> بر اساس مقادیر اعضایش مقایسه می‌شود و یک <bdi dir="ltr">class</bdi> معمولی بدون تعریف برابری معمولاً با هویت مرجع مقایسه می‌شود.</p></article>
+<article class="lesson" id="compose" data-title="ساخت، بسته‌بندی و جفت‌کردن داده‌ها"><h2>ساخت، بسته‌بندی و جفت‌کردن داده‌ها</h2><p><bdi dir="ltr">Range</bdi> عددهای متوالی می‌سازد و آرگومان دومش تعداد است. <bdi dir="ltr">Repeat</bdi> یک مقدار را به تعداد خواسته‌شده تکرار می‌کند. <bdi dir="ltr">Empty</bdi> نمونهٔ خالیِ نوع مشخص می‌دهد. <bdi dir="ltr">Append</bdi> و <bdi dir="ltr">Prepend</bdi> یک عضو اضافه می‌کنند و منبع را تغییر نمی‌دهند. <bdi dir="ltr">Chunk</bdi> گروه‌های آرایه‌ای با اندازهٔ حداکثر تعیین‌شده می‌سازد. <bdi dir="ltr">Zip</bdi> اعضای هم‌اندیس را جفت می‌کند و با پایان دنبالهٔ کوتاه‌تر می‌ایستد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>Console.WriteLine(string.Join(&quot;, &quot;, Enumerable.Range(5, 3))); // 5, 6, 7
+Console.WriteLine(string.Join(&quot;, &quot;, Enumerable.Repeat(&quot;new&quot;, 2))); // new, new
+Console.WriteLine(string.Join(&quot;, &quot;, Enumerable.Empty&lt;int&gt;().Append(2).Prepend(1))); // 1, 2
+
+foreach (int[] batch in Enumerable.Range(1, 5).Chunk(2))
+    Console.WriteLine(string.Join(&quot;, &quot;, batch)); // 1, 2 / 3, 4 / 5
+
+var zipped = new[] { &quot;A&quot;, &quot;B&quot;, &quot;C&quot; }.Zip(new[] { 10, 20 },
+    (name, score) =&gt; $&quot;{name}={score}&quot;);
+Console.WriteLine(string.Join(&quot;, &quot;, zipped)); // A=10, B=20</code></pre></div>
+</article>
+<article class="lesson" id="execution" data-title="زمان اجرا، تغییر منبع و هزینهٔ پیمایش"><h2>زمان اجرا، تغییر منبع و هزینهٔ پیمایش</h2><p>مرحلهٔ تعریف پرس‌وجو را از خواندن نتیجه جدا کن. <bdi dir="ltr">Where</bdi> و <bdi dir="ltr">Select</bdi> معمولاً معوق و جریانی‌اند، یعنی می‌توانند یکی‌یکی نتیجه بدهند. <bdi dir="ltr">OrderBy</bdi> معوق است، ولی برای مرتب‌سازی معمول باید داده‌ها را قبل از تولید خروجی مرتب کند. <bdi dir="ltr">GroupBy</bdi> هم برای ساخت گروه‌ها داده‌ها را می‌خواند. <bdi dir="ltr">Any</bdi> و <bdi dir="ltr">Count</bdi> همان موقع پاسخ می‌دهند و <bdi dir="ltr">ToList</bdi> و <bdi dir="ltr">ToArray</bdi> همان موقع نتیجه را ذخیره می‌کنند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var values = new List&lt;int&gt; { 2, 5, 8 };
+var deferred = values.Where(n =&gt; n % 2 == 0);
+var snapshot = deferred.ToList();
+
+values.Add(10);
+Console.WriteLine(string.Join(&quot;, &quot;, deferred)); // 2, 8, 10
+Console.WriteLine(string.Join(&quot;, &quot;, snapshot)); // 2, 8</code></pre></div>
+<p>هر پیمایش دوباره می‌تواند شرط‌ها را دوباره اجرا کند. اگر هم تعداد و هم خود داده‌ها لازم‌اند و منبع گران است، یک بار <bdi dir="ltr">ToList</bdi> بزن و از <bdi dir="ltr">Count</bdi> همان لیست استفاده کن. اگر فقط وجود یک عضو مهم است، <bdi dir="ltr">Any</bdi> قصدت را مستقیم بیان می‌کند. فیلترهای مستقل را پیش از مرتب‌سازی یا اتصال اعمال کن تا حجم داده کمتر شود. تغییر <bdi dir="ltr">List&lt;T&gt;</bdi> حین پیمایش فعال می‌تواند پیمایش را نامعتبر و باعث خطا شود.</p></article>
+<article class="lesson" id="queryable" data-title="از IEnumerable تا IQueryable"><h2>از <bdi dir="ltr">IEnumerable</bdi> تا <bdi dir="ltr">IQueryable</bdi></h2><p>برای <bdi dir="ltr">List&lt;T&gt;</bdi> بدنهٔ <bdi dir="ltr">Func</bdi> به‌صورت کد .<bdi dir="ltr">NET</bdi> روی اشیای حافظه اجرا می‌شود. در <bdi dir="ltr">IQueryable&lt;T&gt;</bdi>، اپراتورهایی مثل <bdi dir="ltr">Where</bdi> معمولاً <bdi dir="ltr">Expression&lt;Func&lt;T, bool&gt;&gt;</bdi> می‌گیرند. این ساختار به فراهم‌کننده اجازه می‌دهد بدنهٔ شرط را بخواند و در صورت پشتیبانی به زبان مقصد، مثل <bdi dir="ltr">SQL</bdi>، ترجمه کند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>System.Linq.Expressions.Expression&lt;Func&lt;Product, bool&gt;&gt; rule = p =&gt; p.Stock &gt; 0;
+IQueryable&lt;Product&gt; queryable = products.AsQueryable();
+var query = queryable.Where(rule).Select(p =&gt; p.Name);
+Console.WriteLine(query.Count()); // 5; still in memory</code></pre></div>
+<p><bdi dir="ltr">AsQueryable</bdi> روی یک <bdi dir="ltr">List</bdi> ارتباط پایگاه داده ایجاد نمی‌کند. در <bdi dir="ltr">EF</bdi> <bdi dir="ltr">Core</bdi> بهتر است فیلتر، مرتب‌سازی و انتخاب ستون‌های <bdi dir="ltr">DTO</bdi> تا جایی که قابل ترجمه‌اند قبل از دریافت خروجی اجرا شوند. <bdi dir="ltr">ToList</bdi> داده را دریافت و ذخیره می‌کند. <bdi dir="ltr">AsEnumerable</bdi> مرز استفاده از اپراتورهای <bdi dir="ltr">LINQ</bdi> <bdi dir="ltr">to</bdi> <bdi dir="ltr">Objects</bdi> را مشخص می‌کند و خودش داده را همان لحظه دریافت نمی‌کند. رفتار ترجمه را با فراهم‌کنندهٔ واقعی بررسی کن.</p></article>
+<article class="lesson" id="project" data-title="پروژهٔ نهایی: گزارش فروش به تفکیک دسته"><h2>پروژهٔ نهایی: گزارش فروش به تفکیک دسته</h2><p>می‌خواهیم از سفارش‌های پرداخت‌شده، تعداد واحد و درآمد هر دسته را پیدا کنیم. زنجیره را مرحله‌به‌مرحله بساز. ابتدا سفارش‌های معتبر، بعد ردیف‌ها، سپس اتصال به محصولات، گروه‌بندی و در پایان <bdi dir="ltr">DTO</bdi> گزارش. برای این تمرین قیمت از کاتالوگ خوانده می‌شود. در سیستم واقعی قیمت زمان خرید باید در ردیف سفارش ثبت شده باشد تا تغییر قیمت گزارش گذشته را عوض نکند.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var categoryNames = categories.ToDictionary(c =&gt; c.Id, c =&gt; c.Name);
+
+var report = orders
+    .Where(o =&gt; o.IsPaid)
+    .SelectMany(o =&gt; o.Lines)
+    .Join(products, line =&gt; line.ProductId, product =&gt; product.Id,
+        (line, product) =&gt; new { product.CategoryId, line.Quantity,
+                                  Revenue = line.Quantity * product.Price })
+    .GroupBy(row =&gt; row.CategoryId)
+    .Select(group =&gt;
+    {
+        string name = group.Key is int id &amp;&amp; categoryNames.TryGetValue(id, out var title)
+            ? title : &quot;Uncategorized&quot;;
+        return new CategorySalesDto(name, group.Sum(row =&gt; row.Quantity),
+            group.Sum(row =&gt; row.Revenue));
+    })
+    .OrderByDescending(row =&gt; row.Revenue)
+    .ThenBy(row =&gt; row.Category, StringComparer.Ordinal)
+    .ToList();
+
+foreach (var row in report)
+    Console.WriteLine($&quot;{row.Category}: {row.Units} units, {row.Revenue}&quot;);
+// Tech: 3 units, 380
+// Stationery: 7 units, 36</code></pre></div>
+<p>در این گزارش <bdi dir="ltr">Join</bdi> ردیف بدون محصول متناظر را کنار می‌گذارد. اگر سفارش با محصول حذف‌شده باید در گزارش بماند، اطلاعات تاریخی لازم را در ردیف سفارش نگه دار یا آن را با اتصال بیرونی و قواعد مشخص گزارش کن. دستهٔ <bdi dir="ltr">Office</bdi> هم چون فروش ندارد در گزارش دیده نمی‌شود. تمرین آخر همین رفتار را تغییر می‌دهد.</p></article>
+<article class="lesson" id="practice" data-title="تمرین با پاسخ"><h2>تمرین با پاسخ</h2><details><summary>تمرین پایه · نام کالاهای موجود با قیمت کمتر از ۵۰</summary>
+<p>ابتدا پیش‌بینی کن کدام کالاها باقی می‌مانند. دو شرط مستقل داریم و خروجی فقط نام است.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var names = products.Where(p =&gt; p.Stock &gt; 0 &amp;&amp; p.Price &lt; 50m)
+    .OrderBy(p =&gt; p.Price)
+    .Select(p =&gt; p.Name);
+Console.WriteLine(string.Join(&quot;, &quot;, names)); // Pen, Notebook</code></pre></div>
+</details>
+<details><summary>تمرین میانی · گران‌ترین کالا را به <bdi dir="ltr">DTO</bdi> تبدیل کن</summary>
+<p>اگر لیست خالی باشد خروجی باید <bdi dir="ltr">null</bdi> باشد. <bdi dir="ltr">MaxBy</bdi> مدل را انتخاب می‌کند و تبدیل <bdi dir="ltr">DTO</bdi> فقط وقتی انجام می‌شود که مدل پیدا شده باشد.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var mostExpensive = products.MaxBy(p =&gt; p.Price);
+ProductDto? dto = mostExpensive is null
+    ? null
+    : new ProductDto(mostExpensive.Id, mostExpensive.Name, mostExpensive.Price);
+Console.WriteLine(dto?.Title ?? &quot;No data&quot;); // Monitor</code></pre></div>
+</details>
+<details><summary>تمرین پیشرفته · دسته‌های بدون فروش را هم نشان بده</summary>
+<p>تعداد واحد فروخته‌شده را به ازای شناسهٔ دسته در <bdi dir="ltr">Lookup</bdi> ذخیره کن. <bdi dir="ltr">Sum</bdi> روی گروه خالی صفر می‌دهد، پس <bdi dir="ltr">Office</bdi> هم یک ردیف خواهد داشت.</p>
+<div class="snippet"><div class="snippet-bar"><span>C#</span><button type="button" class="copy">کپی کد</button></div><pre dir="ltr" tabindex="0"><code>var unitsByCategory = orders.Where(o =&gt; o.IsPaid)
+    .SelectMany(o =&gt; o.Lines)
+    .Join(products, line =&gt; line.ProductId, p =&gt; p.Id,
+        (line, p) =&gt; new { p.CategoryId, line.Quantity })
+    .ToLookup(row =&gt; row.CategoryId, row =&gt; row.Quantity);
+
+foreach (var category in categories)
+    Console.WriteLine($&quot;{category.Name}: {unitsByCategory[category.Id].Sum()}&quot;);
+// Tech: 3
+// Stationery: 7
+// Office: 0</code></pre></div>
+</details></article>
+<article class="lesson" id="reference" data-title="منابع و انتخاب سریع متد"><h2>منابع و انتخاب سریع متد</h2><ul><li>اگر می‌خواهی بعضی ردیف‌ها بمانند، <bdi dir="ltr">Where</bdi>. اگر می‌خواهی شکل خروجی عوض شود، <bdi dir="ltr">Select</bdi>. اگر هر عضو چند خروجی دارد و یک دنباله می‌خواهی، <bdi dir="ltr">SelectMany</bdi>.</li><li>اگر دنبال پاسخ بله یا خیر هستی، <bdi dir="ltr">Any</bdi> یا <bdi dir="ltr">All</bdi>. برای انتخاب یک عضو، اول مشخص کن انتظار «اولین» داری یا «دقیقاً یکی».</li><li>برای گروه‌بندی تحلیلی، <bdi dir="ltr">GroupBy</bdi>. برای دسترسی چندباره با کلید، <bdi dir="ltr">ToLookup</bdi> یا <bdi dir="ltr">ToDictionary</bdi> بر اساس تعداد مقدار برای هر کلید.</li><li>برای ترکیب دو لیست، ابتدا مشخص کن کدام کلیدها باید بمانند. برای مقایسهٔ مجموعه‌ها، <bdi dir="ltr">Union</bdi>، <bdi dir="ltr">Intersect</bdi> یا <bdi dir="ltr">Except</bdi>.</li><li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/basic-linq-query-operations">راهنمای عملگرهای LINQ در Microsoft Learn</a></li><li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/concepts/linq/classification-of-standard-query-operators-by-manner-of-execution">جدول اجرای فوری، معوق و جریانی در Microsoft Learn</a></li><li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/write-linq-queries">ساخت و ترکیب پرس‌وجو در Microsoft Learn</a></li></ul></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>LINQ استودیو · آموزش سی‌شارپ</span><a href="#top">بازگشت به بالای صفحه</a></footer>
+  <div id="announcement" class="sr-only" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,102 @@
+﻿<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="آموزش فارسی LINQ در سی‌شارپ با مثال‌های لیست، Delegate، DTO و پروژهٔ گزارش فروش.">
+  <title>آموزش LINQ در سی‌شارپ</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#course">رفتن به درس‌ها</a>
+  <header class="top" id="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#top"><span class="brand-icon" aria-hidden="true">⌘</span><bdi>LINQ</bdi> استودیو</a>
+      <nav aria-label="منوی اصلی">
+        <a href="#course">درس‌ها</a>
+        <a href="#lab">آزمایشگاه</a>
+        <a href="#practice">تمرین‌ها</a>
+      </nav>
+      <a class="source" href="README.md">راهنمای متنی <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> دورهٔ عملی سی‌شارپ</p>
+        <h1 id="hero-title">از داده‌هایت<br><em>سؤال بپرس.</em></h1>
+        <p class="hero-desc">یادگیری <bdi>LINQ</bdi> از اولین فیلتر روی یک لیست تا ساخت گزارش فروش، با مثال‌های قابل اجرا و تمرین‌های مرحله‌به‌مرحله.</p>
+        <div class="actions">
+          <a class="button primary" href="#first">شروع از درس اول</a>
+          <a class="button secondary" href="#lab">آزمایشگاه تعاملی</a>
+        </div>
+        <div class="hero-meta"><span><b><!-- count --></b> بخش آموزشی</span><span>از مبتدی تا پیشرفته</span><span><bdi>C# / .NET 8+</bdi></span></div>
+      </div>
+      <figure class="pipeline">
+        <figcaption><span><i></i> مسیر داده‌ها در یک پرس‌وجو</span><bdi>LINQ TO OBJECTS</bdi></figcaption>
+        <div class="pipeline-flow" dir="ltr" aria-label="اعداد ورودی ۳، ۸، ۱۱، ۱۲، ۱۵. فیلتر اعداد زوج ۸ و ۱۲، سپس ضرب در دو. خروجی ۱۶ و ۲۴.">
+          <div class="terminal-title">scores <span>List&lt;int&gt;</span></div>
+          <div class="chips"><span>03</span><span class="keep">08</span><span>11</span><span class="keep">12</span><span>15</span></div>
+          <div class="operator"><strong>Where</strong><code>n =&gt; n % 2 == 0</code></div>
+          <div class="chips compact"><span class="keep">08</span><span class="keep">12</span></div>
+          <div class="operator"><strong>Select</strong><code>n =&gt; n * 2</code></div>
+          <div class="chips compact"><span class="result">16</span><span class="result">24</span></div>
+        </div>
+      </figure>
+    </section>
+
+    <section class="wrap roadmap" aria-label="مسیر پیشنهادی یادگیری">
+      <a href="#first"><span class="road-icon" aria-hidden="true">◇</span><strong>پایه‌ها</strong><small>لیست، لامبدا و اولین فیلتر</small></a>
+      <a href="#projection"><span class="road-icon" aria-hidden="true">≋</span><strong>کار با مدل‌ها</strong><small>خروجی مدل، <bdi>DTO</bdi> و <bdi>Delegate</bdi></small></a>
+      <a href="#joins"><span class="road-icon" aria-hidden="true">⊞</span><strong>داده‌های مرتبط</strong><small>لیست‌های تودرتو، گروه‌بندی و اتصال</small></a>
+      <a href="#project"><span class="road-icon" aria-hidden="true">▤</span><strong>پروژهٔ فروشگاه</strong><small>گزارش فروش به تفکیک دسته</small></a>
+    </section>
+
+    <section class="wrap lab" id="lab" aria-labelledby="lab-title">
+      <div class="lab-intro">
+        <p class="eyebrow"><span></span> مثال تعاملی</p>
+        <h2 id="lab-title">نتیجهٔ پرس‌وجو را ببین</h2>
+        <p>حداقل قیمت و ترتیب را تغییر بده و ببین هر شرط کدام محصولات فروشگاه را در خروجی نگه می‌دارد.</p>
+        <p class="note">مرورگر این مثال را شبیه‌سازی می‌کند. برای اجرای کد واقعی سی‌شارپ، <a href="#setup">راهنمای اجرا</a> را ببین.</p>
+      </div>
+      <div class="lab-panel">
+        <div class="lab-controls">
+          <label>حداقل قیمت <output id="price-value" for="price">۲۵</output>
+            <input type="range" id="price" min="0" max="250" value="25" step="5">
+          </label>
+          <label>ترتیب قیمت
+            <select id="sort"><option value="asc">کم به زیاد</option><option value="desc">زیاد به کم</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="stock" checked> فقط کالاهای موجود</label>
+        </div>
+        <pre id="lab-code" dir="ltr" tabindex="0"></pre>
+        <p id="match-count" role="status"></p>
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">محصول</th><th scope="col">قیمت</th><th scope="col">موجودی</th></tr></thead>
+          <tbody id="lab-results"></tbody>
+        </table></div>
+        <noscript><p>برای کار با آزمایشگاه، جاوااسکریپت را فعال کن.</p></noscript>
+      </div>
+    </section>
+
+    <section class="wrap course" id="course" aria-labelledby="course-title">
+      <div class="course-head"><p class="eyebrow"><span></span> مسیر مطالعه</p><h2 id="course-title">درس‌های LINQ</h2></div>
+      <div class="course-grid">
+        <aside class="sidebar">
+          <label for="search">جست‌وجو در درس‌ها</label>
+          <input id="search" type="search" placeholder="مثلاً DTO یا گروه‌بندی">
+          <p id="search-count" role="status" hidden></p>
+          <nav aria-label="فهرست درس‌ها"><!-- navigation --></nav>
+        </aside>
+        <div id="lessons">
+          <p id="no-results" hidden>درسی با این عبارت پیدا نشد. عبارت کوتاه‌تری را امتحان کن.</p>
+          <!-- lessons -->
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>LINQ استودیو · آموزش سی‌شارپ</span><a href="#top">بازگشت به بالای صفحه</a></footer>
+  <div id="announcement" class="sr-only" role="status"></div>
+</body>
+</html>
